@@ -1,5 +1,6 @@
 import { Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { Client } from 'magic-hour';
 import { MoviesService } from '../movies/movies.service';
 
 type GenerateOptions = {
@@ -10,7 +11,7 @@ type GenerateOptions = {
 
 type ProviderTask = {
   id: string;
-  provider: 'runway';
+  provider: 'magic-hour';
   providerTaskId: string;
   slug: string;
   episode: number;
@@ -18,6 +19,7 @@ type ProviderTask = {
   status: string;
   videoUrl?: string;
   error?: string;
+  creditsCharged?: number;
   createdAt: string;
 };
 
@@ -33,22 +35,41 @@ export class VideoGenerationService {
   async generateScene(slug: string, episodeNumber: number, sceneNumber: number, options: GenerateOptions = {}) {
     const scene = await this.getScene(slug, episodeNumber, sceneNumber);
     const prompt = this.buildPrompt(scene.movie, sceneNumber, scene.data);
-    const providerTask = await this.createRunwayTask({
-      prompt,
-      duration: this.clampDuration(options.duration),
-      quality: options.quality ?? this.config.get('VIDEO_DEFAULT_QUALITY', '720p'),
-      model: options.model ?? this.config.get('VIDEO_DEFAULT_MODEL', 'seedance-2.5'),
-    });
+    const duration = this.clampDuration(options.duration);
+    const resolution = options.quality ?? this.config.get('VIDEO_DEFAULT_QUALITY', '480p');
+    const model = options.model ?? this.config.get('VIDEO_DEFAULT_MODEL', 'ltx-2.5');
+    const client = this.createClient();
+
+    let created: any;
+    try {
+      created = await client.v1.textToVideo.create({
+        name: scene.movie.title + ' - Episode ' + episodeNumber + ' Scene ' + sceneNumber,
+        endSeconds: duration,
+        style: { prompt },
+        aspectRatio: '16:9',
+        audio: false,
+        model,
+        resolution,
+      });
+    } catch (error: any) {
+      const message = error?.message ?? 'Magic Hour video generation request failed';
+      throw new InternalServerErrorException(message);
+    }
+
+    if (!created?.id) {
+      throw new InternalServerErrorException('Magic Hour did not return a project ID');
+    }
 
     const localId = crypto.randomUUID();
     const task: ProviderTask = {
       id: localId,
-      provider: 'runway',
-      providerTaskId: providerTask.task_id,
+      provider: 'magic-hour',
+      providerTaskId: created.id,
       slug,
       episode: episodeNumber,
       scene: sceneNumber,
-      status: providerTask.status,
+      status: 'queued',
+      creditsCharged: created.creditsCharged,
       createdAt: new Date().toISOString(),
     };
     this.tasks.set(localId, task);
@@ -58,9 +79,13 @@ export class VideoGenerationService {
       provider: task.provider,
       providerTaskId: task.providerTaskId,
       status: task.status,
+      creditsCharged: task.creditsCharged,
       movie: slug,
       episode: episodeNumber,
       scene: sceneNumber,
+      duration,
+      resolution,
+      model,
       prompt,
     };
   }
@@ -79,12 +104,25 @@ export class VideoGenerationService {
     const local = this.tasks.get(id);
     if (!local) throw new NotFoundException('Unknown video task "' + id + '"');
 
-    const remote = await this.getRunwayTask(local.providerTaskId);
-    local.status = remote.status;
-    if (remote.video_url) local.videoUrl = remote.video_url;
-    if (remote.error) local.error = remote.error;
+    try {
+      const remote: any = await this.createClient().v1.videoProjects.get(local.providerTaskId);
+      local.status = remote.status ?? local.status;
+      const download = Array.isArray(remote.downloads) ? remote.downloads[0] : undefined;
+      if (typeof download === 'string') local.videoUrl = download;
+      else if (download?.url) local.videoUrl = download.url;
+      else if (download?.downloadUrl) local.videoUrl = download.downloadUrl;
+      if (remote.error) local.error = typeof remote.error === 'string' ? remote.error : JSON.stringify(remote.error);
+      return { ...local };
+    } catch (error: any) {
+      const message = error?.message ?? 'Magic Hour project lookup failed';
+      throw new InternalServerErrorException(message);
+    }
+  }
 
-    return { ...local, videoUrl: local.videoUrl, error: local.error };
+  private createClient() {
+    const key = this.config.get<string>('MAGIC_HOUR_API_KEY');
+    if (!key) throw new InternalServerErrorException('MAGIC_HOUR_API_KEY is not configured');
+    return new Client({ token: key });
   }
 
   private async getScene(slug: string, episodeNumber: number, sceneNumber: number) {
@@ -130,46 +168,8 @@ export class VideoGenerationService {
   }
 
   private clampDuration(value?: number) {
-    const fallback = Number(this.config.get('VIDEO_DEFAULT_DURATION', 6));
-    return Math.min(30, Math.max(2, Math.round(value ?? fallback)));
-  }
-
-  private async createRunwayTask(input: { prompt: string; duration: number; quality: string; model: string }) {
-    const key = this.config.get<string>('RUNWAY_API_KEY');
-    if (!key) throw new InternalServerErrorException('RUNWAY_API_KEY is not configured');
-
-    const response = await fetch('https://runway.movie/v1/videos/generations', {
-      method: 'POST',
-      headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model: input.model,
-        prompt: input.prompt,
-        duration: input.duration,
-        quality: input.quality,
-        aspect_ratio: '16:9',
-        generate_audio: true,
-        output_format: 'mp4',
-      }),
-    });
-
-    const data = await response.json();
-    if (!response.ok) {
-      throw new InternalServerErrorException(data?.error?.message ?? 'Runway video generation failed');
-    }
-    return data as { task_id: string; status: string };
-  }
-
-  private async getRunwayTask(taskId: string) {
-    const key = this.config.get<string>('RUNWAY_API_KEY');
-    if (!key) throw new InternalServerErrorException('RUNWAY_API_KEY is not configured');
-
-    const response = await fetch('https://runway.movie/v1/tasks/' + encodeURIComponent(taskId), {
-      headers: { Authorization: 'Bearer ' + key },
-    });
-    const data = await response.json();
-    if (!response.ok) {
-      throw new InternalServerErrorException(data?.error?.message ?? 'Runway task lookup failed');
-    }
-    return data as { status: string; video_url?: string; error?: string | null };
+    // LTX 2.5 supports 1–60 second clips. Keep the default test short to conserve credits.
+    const fallback = Number(this.config.get('VIDEO_DEFAULT_DURATION', 5));
+    return Math.min(60, Math.max(1, Math.round(value ?? fallback)));
   }
 }
