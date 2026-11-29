@@ -121,7 +121,7 @@ export function adminDashboardView(movies) {
         <p class="admin-movie-meta">${esc(m.genre)} · ${m.episodes} ${m.episodes === 1 ? 'ep' : 'eps'} · ~${m.minutes} min · <code>${esc(m.slug)}</code></p>
       </div>
       <div class="admin-movie-actions">
-        <a class="btn ghost small-btn" href="/m/${esc(m.slug)}" data-link target="_blank" rel="noopener">View</a>
+        <a class="btn ghost small-btn" href="/admin/${esc(m.slug)}" data-link>Manage</a><a class="btn ghost small-btn" href="/m/${esc(m.slug)}" data-link target="_blank" rel="noopener">View</a>
         <button class="btn ghost small-btn" data-act="toggle-pub" data-slug="${esc(m.slug)}" data-next="${!m.published}">${m.published ? 'Unpublish' : 'Publish'}</button>
         <button class="btn ghost small-btn btn-danger" data-act="delete-movie" data-slug="${esc(m.slug)}" data-title="${esc(m.title)}">Delete</button>
       </div>
@@ -181,6 +181,33 @@ export function adminDashboardView(movies) {
 }
 
 
+
+
+/** Authoring workspace for a single movie. */
+export function adminMovieStudioView(movie) {
+  const episodes = movie.episodes.map((ep) => `
+    <article class="admin-movie-row">
+      <div class="admin-movie-info"><div class="admin-movie-header"><b>Episode ${ep.n}: ${esc(ep.title)}</b><span class="chip chip-draft">${ep.sceneCount} scenes</span></div>
+      <p class="admin-movie-meta">~${ep.minutes} min</p>
+      <ol class="studio-scenes">${ep.scenes.map((s, i) => `<li><b>Scene ${i + 1}</b> · ${esc(s.text)}</li>`).join('')}</ol></div>
+      <div class="admin-movie-actions"><button class="btn small-btn" data-act="generate-episode" data-episode="${ep.n}">Generate episode videos</button></div>
+    </article>`).join('');
+  return `<div class="top"><a class="back" href="/admin" data-link>← All movies</a><button class="btn ghost small-btn" id="admin-logout-btn">Log Out</button></div>
+    <div class="admin-header"><span class="tag">Movie Studio</span><h1 class="mtitle">${esc(movie.title)}</h1><p class="blurb">${esc(movie.synopsis)}</p>
+    <div class="row"><span class="chip ${movie.published ? 'chip-pub' : 'chip-draft'}">${movie.published ? 'Published' : 'Draft'}</span><span class="note">${movie.episodeCount} episodes · ~${movie.totalMinutes} min</span></div></div>
+    <section class="admin-card"><h2 style="font:400 22px var(--display)">Create an episode</h2>
+      <p class="note">Write the episode as a story. Separate scene paragraphs with a blank line. Each paragraph becomes a narrated scene that you can generate as a video.</p>
+      <div id="episode-feedback" style="display:none"></div>
+      <form id="create-episode-form" class="admin-form">
+        <div class="field"><label for="episode-title">Episode title</label><input id="episode-title" name="title" maxlength="80" required placeholder="The Journey Begins"></div>
+        <div class="field"><label for="episode-story">Episode story / narration</label><textarea id="episode-story" name="story" rows="9" maxlength="12000" required placeholder="The first scene...&#10;&#10;The next scene..."></textarea></div>
+        <button class="btn" type="submit">Create episode</button>
+      </form>
+    </section>
+    <section class="admin-card"><div class="admin-card-head"><h2 style="font:400 22px var(--display)">Episodes</h2><span class="note">Generate videos when ready</span></div>
+    <div class="admin-movie-list">${episodes || '<p class="empty">No episodes yet.</p>'}</div></section>
+    <section class="admin-card"><h2 style="font:400 22px var(--display)">Generated videos</h2><p class="note">Generation opens a preview page for each scene. Keep the task links to revisit the renders.</p><div id="studio-generated-list"></div></section>`;
+}
 
 /** Dedicated browser player for an AI-generated clip. */
 export function videoWatchView(task) {
