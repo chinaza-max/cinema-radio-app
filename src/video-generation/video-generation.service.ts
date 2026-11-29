@@ -108,10 +108,8 @@ export class VideoGenerationService {
       const remote: any = await this.createClient().v1.videoProjects.get(local.providerTaskId);
       local.status = remote.status ?? local.status;
       const download = Array.isArray(remote.downloads) ? remote.downloads[0] : undefined;
-      if (typeof download === 'string') local.videoUrl = download;
-      else if (download?.url) local.videoUrl = download.url;
-      else if (download?.downloadUrl) local.videoUrl = download.downloadUrl;
-      if (remote.error) local.error = typeof remote.error === 'string' ? remote.error : JSON.stringify(remote.error);
+      if (download?.url) local.videoUrl = download.url;
+      if (remote.error?.message) local.error = remote.error.message;
       return { ...local };
     } catch (error: any) {
       const message = error?.message ?? 'Magic Hour project lookup failed';
