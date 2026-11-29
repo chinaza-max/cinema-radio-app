@@ -189,6 +189,13 @@ async function showAdminStudio(slug, message = '') {
 function mountAdminStudio(apiKey, movie) {
   const logout = $('#admin-logout-btn', app);
   if (logout) logout.addEventListener('click', () => { sessionStorage.removeItem(ADMIN_STORAGE_KEY); showAdmin(); });
+  const publishButton = $('#studio-publish-btn', app);
+  if (publishButton) publishButton.addEventListener('click', async () => {
+    const next = publishButton.dataset.published !== 'true';
+    publishButton.disabled = true;
+    try { await togglePublishMovie(apiKey, movie.slug, next); showAdminStudio(movie.slug); }
+    catch (err) { alert('Could not update movie publication: ' + err.message); publishButton.disabled = false; }
+  });
   const feedback = $('#episode-feedback', app);
   const form = $('#create-episode-form', app);
   const setFeedback = (type, message) => {
