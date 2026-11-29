@@ -88,3 +88,15 @@ export async function deleteAdminMovie(apiKey, slug) {
   return res.json();
 }
 
+
+
+/** Fetch a generated video task without caching; the watch page polls this while rendering. */
+export async function getVideoTask(taskId) {
+  const res = await fetch(`/api/video/tasks/${encodeURIComponent(taskId)}`, {
+    headers: { accept: 'application/json' },
+    cache: 'no-store',
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.message || `HTTP ${res.status}`);
+  return data;
+}
