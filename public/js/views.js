@@ -180,3 +180,21 @@ export function adminDashboardView(movies) {
 </div>`;
 }
 
+
+
+/** Dedicated browser player for an AI-generated clip. */
+export function videoWatchView(task) {
+  const status = String(task.status || 'queued').toLowerCase();
+  const ready = status === 'complete' && !!task.videoUrl;
+  const failed = status === 'error' || status === 'failed' || status === 'canceled';
+  return `<div class="ptop"><a class="back" href="/" data-link>← Cinebox</a><div class="ptitle"><b>AI Scene Preview</b><span>${esc(task.slug || task.movie || 'Generated movie')} · Episode ${Number(task.episode || 1)} · Scene ${Number(task.scene || 1)}</span></div></div>
+    <section class="video-watch">
+      <span class="tag">AI VIDEO · ${esc(status)}</span>
+      ${ready
+        ? '<video id="generated-video" class="generated-video" controls playsinline preload="metadata"></video>'
+        : `<div class="video-placeholder" role="status"><div class="video-spinner"></div><b>${failed ? 'Video generation failed' : 'Your scene is being prepared'}</b><p>${failed ? esc(task.error || 'The provider could not complete this video.') : 'This page checks the render status automatically. Keep this tab open.'}</p></div>`}
+      <div class="video-meta"><span>Model: ${esc(task.model || 'LTX-2.5')}</span><span>Resolution: ${esc(task.resolution || '480p')}</span><span>Task: <code>${esc(task.id)}</code></span></div>
+      ${ready ? '<p class="note">Use the video controls to play, pause, change volume or enter full screen. Audio is played if the generated file contains an audio track.</p>' : ''}
+      <div class="row"><a class="btn ghost" href="/" data-link>Back to Cinebox</a><button class="btn ghost" id="refresh-video-task" type="button">Check again</button></div>
+    </section>`;
+}

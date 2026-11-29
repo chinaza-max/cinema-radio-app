@@ -10,12 +10,12 @@
  *   data-play   the tap should start narration (needed because browsers block speech without a tap)
  *   data-fresh  start at the first scene instead of resuming where the viewer stopped
  */
-import { getHomeFragment, getMovie, getEpisode, getAdminMovies, importAdminMovie, togglePublishMovie, deleteAdminMovie } from './api.js';
+import { getHomeFragment, getMovie, getEpisode, getAdminMovies, importAdminMovie, togglePublishMovie, deleteAdminMovie, getVideoTask } from './api.js';
 import { mountPlayer, currentRate } from './player.js';
 import { sceneSvg } from './scene-engine.js';
 import { getSelectedVoice, HAS_TTS, unlockSpeech } from './speech.js';
 import { $, esc, getLastWatched, getProgress } from './util.js';
-import { errorView, movieView, playerView, resumeCard, adminLoginView, adminDashboardView } from './views.js';
+import { errorView, movieView, playerView, resumeCard, adminLoginView, adminDashboardView, videoWatchView } from './views.js';
 
 const app = $('#app');
 let homeHtml = $('#boot', app) ? app.innerHTML : null; // server-rendered home, captured before hydration
@@ -27,6 +27,8 @@ const ADMIN_STORAGE_KEY = 'cinebox_admin_api_key';
 
 function parse(path) {
   if (path === '/admin' || path.startsWith('/admin/')) return { page: 'admin' };
+  const v = /^\/watch\/([^/]+)\/?$/.exec(path);
+  if (v) return { page: 'watch', taskId: decodeURIComponent(v[1]) };
   const m = /^\/m\/([^/]+)(?:\/(\d+))?\/?$/.exec(path);
   if (m) return { page: m[2] ? 'player' : 'movie', slug: decodeURIComponent(m[1]), n: m[2] ? Number(m[2]) : null };
   return { page: 'home' };
@@ -96,6 +98,49 @@ async function showPlayer(slug, n, opts) {
   } catch (err) {
     if (id === navId) show(errorView(err.message === 'not-found' ? 'We could not find that episode.' : 'Could not load this episode.', err.message !== 'not-found'), '');
   }
+}
+
+
+async function showVideoWatch(taskId) {
+  const id = ++navId;
+  let stopped = false;
+  let timer = null;
+  const cleanup = () => {
+    stopped = true;
+    clearTimeout(timer);
+  };
+  if (unmount) unmount();
+  unmount = cleanup;
+
+  const renderTask = (task) => {
+    if (stopped || id !== navId) return;
+    app.innerHTML = videoWatchView(task);
+    document.title = 'AI Scene Preview · Cinebox';
+    const video = $('#generated-video', app);
+    if (video && task.videoUrl) video.src = task.videoUrl;
+    const refreshBtn = $('#refresh-video-task', app);
+    if (refreshBtn) refreshBtn.addEventListener('click', refresh);
+  };
+
+  const refresh = async () => {
+    try {
+      const task = await getVideoTask(taskId);
+      if (stopped || id !== navId) return;
+      renderTask(task);
+      const status = String(task.status || '').toLowerCase();
+      if (!task.videoUrl && !['error', 'failed', 'canceled'].includes(status)) {
+        timer = setTimeout(refresh, 4000);
+      }
+    } catch (err) {
+      if (stopped || id !== navId) return;
+      app.innerHTML = errorView(`Could not load this generated video: ${err.message}`, true);
+      document.title = 'Video unavailable · Cinebox';
+    }
+  };
+
+  app.innerHTML = '<div class="loading" role="status">Loading generated video…</div>';
+  document.title = 'AI Video · Cinebox';
+  await refresh();
 }
 
 async function showAdmin(loginError = '') {
@@ -310,6 +355,7 @@ function mountAdminDashboard(apiKey) {
 function render(path, opts = {}) {
   const route = parse(path.split('?')[0]);
   if (route.page === 'admin') return showAdmin();
+  if (route.page === 'watch') return showVideoWatch(route.taskId);
   if (route.page === 'player') return showPlayer(route.slug, route.n, opts);
   if (route.page === 'movie') return showMovie(route.slug);
   return showHome();

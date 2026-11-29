@@ -23,7 +23,7 @@ export class WebController {
     this.send(req, res, fragment ? frag : home);
   }
 
-  @Get(['m/:slug', 'm/:slug/:ep', 'admin'])
+  @Get(['m/:slug', 'm/:slug/:ep', 'admin', 'watch/:taskId'])
   shell(@Req() req: Request, @Res() res: Response) {
     this.send(req, res, this.web.shell());
   }
