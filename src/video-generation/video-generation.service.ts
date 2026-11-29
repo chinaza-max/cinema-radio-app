@@ -93,8 +93,7 @@ export class VideoGenerationService {
   }
 
   async generateEpisode(slug: string, episodeNumber: number, options: GenerateOptions = {}) {
-    const raw = await this.movies.episodeJson(slug, episodeNumber);
-    const episode = JSON.parse(raw) as { n: number; title: string; scenes: unknown[] };
+    const { episode } = await this.movies.generationData(slug, episodeNumber);
     const tasks = [];
     for (let i = 0; i < episode.scenes.length; i += 1) {
       tasks.push(await this.generateScene(slug, episodeNumber, i + 1, options));
@@ -136,16 +135,14 @@ export class VideoGenerationService {
   }
 
   private async getScene(slug: string, episodeNumber: number, sceneNumber: number) {
-    const raw = await this.movies.episodeJson(slug, episodeNumber);
-    const episode = JSON.parse(raw) as { scenes: any[] };
+    const { movie, episode } = await this.movies.generationData(slug, episodeNumber);
     const data = episode.scenes[sceneNumber - 1];
     if (!data) {
       throw new NotFoundException(
         'Movie "' + slug + '" has no scene ' + sceneNumber + ' in episode ' + episodeNumber,
       );
     }
-    const movieRaw = await this.movies.movieJson(slug);
-    return { movie: JSON.parse(movieRaw), data };
+    return { movie, data };
   }
 
   /**
