@@ -121,6 +121,15 @@ export class MoviesService {
     };
   }
 
+  /** Read draft or published episode content for the video-generation worker. */
+  async generationData(slug: string, n: number) {
+    const movie = await this.movies.findOne({ slug }, { title: 1, cast: 1, episodes: { $slice: [Math.max(0, n - 1), 1] } }).lean();
+    if (!movie) throw new NotFoundException(`No movie with slug "${slug}"`);
+    const episode = movie.episodes?.[0];
+    if (!episode || episode.position !== n - 1) throw new NotFoundException(`Movie "${slug}" has no episode ${n}`);
+    return { movie: { title: movie.title, cast: movie.cast }, episode: { n, title: episode.title, scenes: episode.scenes } };
+  }
+
   /** Full movie workspace data for the authenticated studio, including episode scene text. */
   async adminMovie(slug: string) {
     const movie = await this.movies.findOne({ slug }).lean();
