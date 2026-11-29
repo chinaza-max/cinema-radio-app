@@ -26,14 +26,15 @@ const ADMIN_STORAGE_KEY = 'cinebox_admin_api_key';
 /* ------------------------------------------------------------------ helpers */
 
 function parse(path) {
-  if (path === '/admin') return { page: 'admin' };\n  const studio = /^\\/admin\\/([^/]+)\\/?$/.exec(path);\n  if (studio) return { page: 'studio', slug: decodeURIComponent(studio[1]) };
+  if (path === '/admin') return { page: 'admin' };
+  const studio = /^\/admin\/([^/]+)\/?$/.exec(path);
+  if (studio) return { page: 'studio', slug: decodeURIComponent(studio[1]) };
   const v = /^\/watch\/([^/]+)\/?$/.exec(path);
   if (v) return { page: 'watch', taskId: decodeURIComponent(v[1]) };
   const m = /^\/m\/([^/]+)(?:\/(\d+))?\/?$/.exec(path);
   if (m) return { page: m[2] ? 'player' : 'movie', slug: decodeURIComponent(m[1]), n: m[2] ? Number(m[2]) : null };
   return { page: 'home' };
 }
-
 function show(html, title) {
   if (unmount) unmount();
   unmount = null;
