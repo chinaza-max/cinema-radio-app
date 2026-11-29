@@ -26,6 +26,16 @@ export class AdminController {
     return this.movies.adminList();
   }
 
+  @Get(':slug')
+  getMovie(@Param('slug') slug: string) {
+    return this.movies.adminMovie(slug);
+  }
+
+  @Post(':slug/episodes')
+  createEpisode(@Param('slug') slug: string, @Body() body: { title?: string; story?: string }) {
+    return this.movies.createEpisode(slug, body);
+  }
+
   @Patch(':slug/publish')
   publish(@Param('slug') slug: string, @Body() body: { published?: boolean }) {
     return this.movies.setPublished(slug, body?.published !== false);
