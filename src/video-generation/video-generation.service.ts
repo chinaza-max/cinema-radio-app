@@ -47,7 +47,8 @@ export class VideoGenerationService {
         endSeconds: duration,
         style: { prompt },
         aspectRatio: '16:9',
-        audio: false,
+        // Movie scenes need sound. LTX-2.5 supports native generated audio.
+        audio: true,
         model: model as any,
         resolution: resolution as any,
       });
@@ -86,6 +87,7 @@ export class VideoGenerationService {
       duration,
       resolution,
       model,
+      audio: true,
       prompt,
     };
   }
@@ -136,30 +138,62 @@ export class VideoGenerationService {
     return { movie: JSON.parse(movieRaw), data };
   }
 
+  /**
+   * MoviesService returns compiled playback scenes, not the original authoring format:
+   * s/t/p/tm/pr/c/cam. Support both formats so imported and legacy records work.
+   */
   private buildPrompt(movie: any, sceneNumber: number, scene: any) {
-    const characters = (scene.characters ?? []).map((placement: string) => {
+    const placements: string[] = scene.c ?? scene.characters ?? [];
+    const characters = placements.map((placement: string) => {
       const id = placement.split(':')[0];
       const cast = movie.cast?.[id];
       if (!cast) return id;
-      return cast.name + ' (' + (cast.role ?? 'character') + ', human cartoon appearance)';
+      const appearance = [
+        cast.name,
+        cast.role ?? 'character',
+        cast.model ? 'model ' + cast.model : '',
+        cast.coat ? 'wearing ' + cast.coat + ' outerwear' : '',
+        cast.hair ? 'hair ' + cast.hair : '',
+      ].filter(Boolean).join(', ');
+      return appearance;
     }).join('; ');
 
-    const props = (scene.props ?? []).join(', ');
+    const speakerId = scene.s ?? scene.speaker ?? 'N';
+    const line = scene.t ?? scene.text ?? scene.action ?? scene.description;
+    if (typeof line !== 'string' || !line.trim()) {
+      throw new InternalServerErrorException(
+        'Scene ' + sceneNumber + ' has no story text. Check the imported movie scene.',
+      );
+    }
+
+    const isNarrator = speakerId === 'N' || speakerId === 'narrator';
+    const speaker = isNarrator ? undefined : movie.cast?.[speakerId];
+    const speakerName = speaker?.name ?? (isNarrator ? 'Narrator' : String(speakerId));
+    const speech = isNarrator
+      ? 'Narration voiceover, spoken clearly and naturally by one narrator: "' + line + '". Keep the narrator off-screen; do not make an on-screen character speak this line.'
+      : 'Spoken character dialogue, delivered verbatim by ' + speakerName + ': "' + line + '". Show ' + speakerName + ' visibly speaking with mouth movement synchronized to the words. Other characters must not speak this line.';
+
+    const props = (scene.pr ?? scene.props ?? []).join(', ');
     const fx = (scene.fx ?? []).join(', ');
+    const location = scene.p ?? scene.place ?? 'appropriate cinematic location';
+    const time = scene.tm ?? scene.time ?? 'appropriate time of day';
+    const camera = scene.cam ?? scene.camera ?? 'cinematic medium shot with natural camera movement';
 
     return [
-      'Create a polished cinematic 3D animated-film shot.',
-      'Human cartoon characters, expressive faces, natural human anatomy, believable hands and body movement.',
+      'Create a polished cinematic 3D animated-film shot for a continuous story movie.',
+      'Human characters with expressive faces, natural anatomy, believable hands, readable facial expressions and natural body movement.',
+      'Use synchronized spoken audio: include the specified narration or dialogue, plus fitting environmental sound effects and subtle cinematic ambience. Do not make this a silent clip.',
       'Do not use robots, flat SVG figures, stick figures, game HUDs, text overlays, subtitles, logos, or a static slideshow.',
       'Movie: ' + movie.title + '. Scene ' + sceneNumber + '.',
-      'Location: ' + (scene.place ?? 'appropriate cinematic location') + '.',
-      'Time: ' + (scene.time ?? 'appropriate time of day') + '.',
+      'Location: ' + location + '.',
+      'Time: ' + time + '.',
       characters ? 'Characters on screen: ' + characters + '.' : '',
+      speaker ? 'The speaking character is ' + speakerName + '.' : '',
       props ? 'Important physical objects: ' + props + '.' : '',
-      fx ? 'Atmosphere/effects: ' + fx + '.' : '',
-      'Camera: ' + (scene.camera ?? 'cinematic medium shot with natural camera movement') + '.',
-      'Action: ' + scene.text,
-      'Show the action visually instead of relying on narration.',
+      fx ? 'Atmosphere and effects: ' + fx + '.' : '',
+      'Camera: ' + camera + '.',
+      'Visual story beat: interpret the following story line as visible action, not as on-screen text: ' + line,
+      speech,
       'Keep character appearance, clothing, proportions, environment, lighting and color language consistent with the rest of the movie.',
       'One clear continuous shot with one primary action; realistic depth, cinematic lighting, expressive performance and natural motion.',
     ].filter(Boolean).join(' ');
