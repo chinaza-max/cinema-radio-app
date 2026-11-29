@@ -48,8 +48,8 @@ export class VideoGenerationService {
         style: { prompt },
         aspectRatio: '16:9',
         audio: false,
-        model,
-        resolution,
+        model: model as any,
+        resolution: resolution as any,
       });
     } catch (error: any) {
       const message = error?.message ?? 'Magic Hour video generation request failed';
