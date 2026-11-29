@@ -89,6 +89,30 @@ export async function deleteAdminMovie(apiKey, slug) {
 }
 
 
+export async function getAdminMovie(apiKey, slug) {
+  const res = await fetch(`/api/admin/movies/${encodeURIComponent(slug)}`, { headers: { 'x-api-key': apiKey, accept: 'application/json' } });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+}
+
+export async function createAdminEpisode(apiKey, slug, payload) {
+  const res = await fetch(`/api/admin/movies/${encodeURIComponent(slug)}/episodes`, {
+    method: 'POST', headers: { 'x-api-key': apiKey, 'content-type': 'application/json', accept: 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.message || `HTTP ${res.status}`);
+  return data;
+}
+
+export async function generateAdminEpisode(slug, episode) {
+  const res = await fetch(`/api/video/movies/${encodeURIComponent(slug)}/episodes/${episode}`, {
+    method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify({}),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.message || `HTTP ${res.status}`);
+  return data;
+}
 
 /** Fetch a generated video task without caching; the watch page polls this while rendering. */
 export async function getVideoTask(taskId) {
