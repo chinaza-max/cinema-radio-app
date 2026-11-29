@@ -26,7 +26,7 @@
     "@nestjs/mongoose": "^11.0.4",
     "@nestjs/platform-express": "^11.0.0",
     "compression": "^1.7.5",
-    "magic-hour": "^1.0.0",
+    "magic-hour": "^0.100.0",
     "mongoose": "^8.24.8",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
