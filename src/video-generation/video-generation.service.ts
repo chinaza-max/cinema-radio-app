@@ -103,8 +103,18 @@ export class VideoGenerationService {
   }
 
   async getTask(id: string) {
-    const local = this.tasks.get(id);
-    if (!local) throw new NotFoundException('Unknown video task "' + id + '"');
+    // Accept either our local task ID or the provider project ID. The latter lets viewers
+    // reopen completed renders after an application restart, when the in-memory map is empty.
+    const local = this.tasks.get(id) ?? {
+      id,
+      provider: 'magic-hour' as const,
+      providerTaskId: id,
+      slug: 'generated-video',
+      episode: 1,
+      scene: 1,
+      status: 'queued',
+      createdAt: new Date().toISOString(),
+    };
 
     try {
       const remote: any = await this.createClient().v1.videoProjects.get(local.providerTaskId);
