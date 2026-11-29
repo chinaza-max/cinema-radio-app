@@ -109,28 +109,37 @@ async function showVideoWatch(taskId) {
     stopped = true;
     clearTimeout(timer);
   };
+  if (unmount) unmount();
   unmount = cleanup;
-  show('<div class="loading" role="status">Loading generated video…</div>', 'AI Video');
+
+  const renderTask = (task) => {
+    if (stopped || id !== navId) return;
+    app.innerHTML = videoWatchView(task);
+    document.title = 'AI Scene Preview · Cinebox';
+    const video = $('#generated-video', app);
+    if (video && task.videoUrl) video.src = task.videoUrl;
+    const refreshBtn = $('#refresh-video-task', app);
+    if (refreshBtn) refreshBtn.addEventListener('click', refresh);
+  };
+
   const refresh = async () => {
     try {
       const task = await getVideoTask(taskId);
       if (stopped || id !== navId) return;
-      show(videoWatchView(task), 'AI Scene Preview');
-      unmount = cleanup;
-      const video = $('#generated-video', app);
-      if (video && task.videoUrl) video.src = task.videoUrl;
-      const refreshBtn = $('#refresh-video-task', app);
-      if (refreshBtn) refreshBtn.addEventListener('click', refresh);
+      renderTask(task);
       const status = String(task.status || '').toLowerCase();
       if (!task.videoUrl && !['error', 'failed', 'canceled'].includes(status)) {
         timer = setTimeout(refresh, 4000);
       }
     } catch (err) {
       if (stopped || id !== navId) return;
-      show(errorView(`Could not load this generated video: ${err.message}`, true), 'Video unavailable');
-      unmount = cleanup;
+      app.innerHTML = errorView(`Could not load this generated video: ${err.message}`, true);
+      document.title = 'Video unavailable · Cinebox';
     }
   };
+
+  app.innerHTML = '<div class="loading" role="status">Loading generated video…</div>';
+  document.title = 'AI Video · Cinebox';
   await refresh();
 }
 
