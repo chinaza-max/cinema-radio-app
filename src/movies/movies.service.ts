@@ -141,7 +141,7 @@ export class MoviesService {
     const story = typeof body?.story === 'string' ? body.story.trim() : '';
     if (!title || title.length > 80) throw new BadRequestException('Episode title is required (maximum 80 characters).');
     if (!story || story.length > 12000) throw new BadRequestException('Episode story is required (maximum 12,000 characters).');
-    const paragraphs = story.split(/\n\\s*\n/).map((part) => part.trim()).filter(Boolean);
+    const paragraphs = story.split(/\n\s*\n/).map((part) => part.trim()).filter(Boolean);
     const lines = paragraphs.length > 1 ? paragraphs : story.split(/\n+/).map((part) => part.trim()).filter(Boolean);
     if (!lines.length || lines.length > 60) throw new BadRequestException('Use between 1 and 60 scene paragraphs.');
     const movie = await this.movies.findOne({ slug });
