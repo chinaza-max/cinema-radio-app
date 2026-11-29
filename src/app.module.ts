@@ -7,6 +7,7 @@ import { GenresModule } from './genres/genres.module';
 import { MoviesModule } from './movies/movies.module';
 import { SeedModule } from './seed/seed.module';
 import { WebModule } from './web/web.module';
+import { VideoGenerationModule } from './video-generation/video-generation.module';
 
 /**
  * Database: MongoDB through Mongoose. Set MONGODB_URI (see .env.example).
@@ -30,6 +31,7 @@ import { WebModule } from './web/web.module';
     AdminModule,
     AudioModule,
     WebModule,
+    VideoGenerationModule,
     SeedModule,
   ],
 })
