@@ -10,12 +10,12 @@
  *   data-play   the tap should start narration (needed because browsers block speech without a tap)
  *   data-fresh  start at the first scene instead of resuming where the viewer stopped
  */
-import { getHomeFragment, getMovie, getEpisode, getAdminMovies, importAdminMovie, togglePublishMovie, deleteAdminMovie, getVideoTask } from './api.js';
+import { getHomeFragment, getMovie, getEpisode, getAdminMovies, getAdminMovie, createAdminEpisode, generateAdminEpisode, importAdminMovie, togglePublishMovie, deleteAdminMovie, getVideoTask } from './api.js';
 import { mountPlayer, currentRate } from './player.js';
 import { sceneSvg } from './scene-engine.js';
 import { getSelectedVoice, HAS_TTS, unlockSpeech } from './speech.js';
 import { $, esc, getLastWatched, getProgress } from './util.js';
-import { errorView, movieView, playerView, resumeCard, adminLoginView, adminDashboardView, videoWatchView } from './views.js';
+import { errorView, movieView, playerView, resumeCard, adminLoginView, adminDashboardView, adminMovieStudioView, videoWatchView } from './views.js';
 
 const app = $('#app');
 let homeHtml = $('#boot', app) ? app.innerHTML : null; // server-rendered home, captured before hydration
@@ -26,14 +26,15 @@ const ADMIN_STORAGE_KEY = 'cinebox_admin_api_key';
 /* ------------------------------------------------------------------ helpers */
 
 function parse(path) {
-  if (path === '/admin' || path.startsWith('/admin/')) return { page: 'admin' };
+  if (path === '/admin') return { page: 'admin' };
+  const studio = /^\/admin\/([^/]+)\/?$/.exec(path);
+  if (studio) return { page: 'studio', slug: decodeURIComponent(studio[1]) };
   const v = /^\/watch\/([^/]+)\/?$/.exec(path);
   if (v) return { page: 'watch', taskId: decodeURIComponent(v[1]) };
   const m = /^\/m\/([^/]+)(?:\/(\d+))?\/?$/.exec(path);
   if (m) return { page: m[2] ? 'player' : 'movie', slug: decodeURIComponent(m[1]), n: m[2] ? Number(m[2]) : null };
   return { page: 'home' };
 }
-
 function show(html, title) {
   if (unmount) unmount();
   unmount = null;
@@ -167,6 +168,80 @@ async function showAdmin(loginError = '') {
     );
     mountAdminLogin();
   }
+}
+
+
+async function showAdminStudio(slug, message = '') {
+  const id = ++navId;
+  const apiKey = sessionStorage.getItem(ADMIN_STORAGE_KEY);
+  if (!apiKey) return showAdmin();
+  show('<div class="loading" role="status">Loading movie workspace…</div>', 'Movie Studio');
+  try {
+    const movie = await getAdminMovie(apiKey, slug);
+    if (id !== navId) return;
+    show(adminMovieStudioView(movie), movie.title + ' Studio');
+    mountAdminStudio(apiKey, movie);
+  } catch (err) {
+    if (id === navId) show(errorView('Could not load movie workspace: ' + err.message), 'Movie Studio');
+  }
+}
+
+function mountAdminStudio(apiKey, movie) {
+  const logout = $('#admin-logout-btn', app);
+  if (logout) logout.addEventListener('click', () => { sessionStorage.removeItem(ADMIN_STORAGE_KEY); showAdmin(); });
+  const publishButton = $('#studio-publish-btn', app);
+  if (publishButton) publishButton.addEventListener('click', async () => {
+    const next = publishButton.dataset.published !== 'true';
+    publishButton.disabled = true;
+    try { await togglePublishMovie(apiKey, movie.slug, next); showAdminStudio(movie.slug); }
+    catch (err) { alert('Could not update movie publication: ' + err.message); publishButton.disabled = false; }
+  });
+  const feedback = $('#episode-feedback', app);
+  const form = $('#create-episode-form', app);
+  const setFeedback = (type, message) => {
+    if (!feedback) return;
+    feedback.style.display = 'block'; feedback.className = 'admin-alert ' + type;
+    feedback.textContent = message;
+  };
+  if (form) form.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const button = form.querySelector('button[type="submit"]');
+    button.disabled = true; button.textContent = 'Creating…';
+    try {
+      const result = await createAdminEpisode(apiKey, movie.slug, {
+        title: $('#episode-title', form).value, story: $('#episode-story', form).value,
+      });
+      setFeedback('success', 'Episode ' + result.episode + ' created with ' + result.scenes + ' scenes.');
+      setTimeout(() => showAdminStudio(movie.slug), 700);
+    } catch (err) { setFeedback('error', err.message); button.disabled = false; button.textContent = 'Create episode'; }
+  });
+  const list = $('#studio-generated-list', app);
+  const renderGenerated = () => {
+    let tasks = [];
+    try { tasks = JSON.parse(localStorage.getItem('cinebox_generated_tasks') || '[]'); } catch {}
+    const mine = tasks.filter((t) => t.slug === movie.slug);
+    if (list) list.innerHTML = mine.length ? mine.map((t) =>
+      '<p class="admin-movie-meta">Episode ' + t.episode + ' · Scene ' + t.scene + ' · <a class="btn ghost small-btn" href="/watch/' + encodeURIComponent(t.id) + '" data-link>Open preview</a></p>'
+    ).join('') : '<p class="note">No generated scenes recorded in this browser yet.</p>';
+  };
+  renderGenerated();
+  app.querySelectorAll('[data-act="generate-episode"]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      const episode = Number(button.dataset.episode);
+      if (!confirm('Generate all scene videos for episode ' + episode + '? This uses Magic Hour credits.')) return;
+      button.disabled = true; button.textContent = 'Submitting…';
+      try {
+        const result = await generateAdminEpisode(movie.slug, episode);
+        let tasks = [];
+        try { tasks = JSON.parse(localStorage.getItem('cinebox_generated_tasks') || '[]'); } catch {}
+        tasks = [...result.tasks.map((t) => ({ id: t.id, slug: movie.slug, episode, scene: t.scene, createdAt: new Date().toISOString() })), ...tasks].slice(0, 100);
+        localStorage.setItem('cinebox_generated_tasks', JSON.stringify(tasks));
+        renderGenerated();
+        button.textContent = 'Submitted ' + result.tasks.length + ' scenes';
+        if (result.tasks[0]) navigate('/watch/' + encodeURIComponent(result.tasks[0].id));
+      } catch (err) { alert('Could not start video generation: ' + err.message); button.disabled = false; button.textContent = 'Generate episode videos'; }
+    });
+  });
 }
 
 function mountAdminLogin() {
@@ -354,7 +429,7 @@ function mountAdminDashboard(apiKey) {
 
 function render(path, opts = {}) {
   const route = parse(path.split('?')[0]);
-  if (route.page === 'admin') return showAdmin();
+  if (route.page === 'admin') return showAdmin();\n  if (route.page === 'studio') return showAdminStudio(route.slug);
   if (route.page === 'watch') return showVideoWatch(route.taskId);
   if (route.page === 'player') return showPlayer(route.slug, route.n, opts);
   if (route.page === 'movie') return showMovie(route.slug);

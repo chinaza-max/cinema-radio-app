@@ -3,6 +3,8 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { GenresService } from '../genres/genres.service';
 import { SCHEMA_VERSION, validateMovie } from './movie-format';
+import { compileScenes, minutesFor } from './scene-compiler';
+import { vocabFor } from './vocab';
 import type { CastMemberInput } from './movie-format';
 import { Movie } from './movie.schema';
 import { compileMovie, PlaybackCover } from './scene-compiler';
@@ -117,6 +119,57 @@ export class MoviesService {
       published: input.published ?? true,
       replaced: previous !== null,
     };
+  }
+
+  /** Read draft or published episode content for the video-generation worker. */
+  async generationData(slug: string, n: number) {
+    const movie = await this.movies.findOne({ slug }, { title: 1, cast: 1, episodes: { $slice: [Math.max(0, n - 1), 1] } }).lean();
+    if (!movie) throw new NotFoundException(`No movie with slug "${slug}"`);
+    const episode = movie.episodes?.[0];
+    if (!episode || episode.position !== n - 1) throw new NotFoundException(`Movie "${slug}" has no episode ${n}`);
+    return { movie: { title: movie.title, cast: movie.cast }, episode: { n, title: episode.title, scenes: episode.scenes } };
+  }
+
+  /** Full movie workspace data for the authenticated studio, including episode scene text. */
+  async adminMovie(slug: string) {
+    const movie = await this.movies.findOne({ slug }).lean();
+    if (!movie) throw new NotFoundException(`No movie with slug "${slug}"`);
+    return {
+      slug: movie.slug, title: movie.title, synopsis: movie.synopsis, published: movie.published,
+      style: movie.style ?? 'classic', episodeCount: movie.episodeCount, totalMinutes: movie.totalMinutes,
+      episodes: [...movie.episodes].sort((a, b) => a.position - b.position).map((ep, index) => ({
+        n: index + 1, title: ep.title, sceneCount: ep.sceneCount, minutes: ep.minutes,
+        scenes: ep.scenes.map((scene) => ({ text: scene.t, speaker: scene.s })),
+      })),
+    };
+  }
+
+  /** Create an episode from a plain-text script. Separate scenes with blank lines. */
+  async createEpisode(slug: string, body: { title?: string; story?: string }) {
+    const title = typeof body?.title === 'string' ? body.title.trim() : '';
+    const story = typeof body?.story === 'string' ? body.story.trim() : '';
+    if (!title || title.length > 80) throw new BadRequestException('Episode title is required (maximum 80 characters).');
+    if (!story || story.length > 12000) throw new BadRequestException('Episode story is required (maximum 12,000 characters).');
+    const paragraphs = story.split(/\n\s*\n/).map((part) => part.trim()).filter(Boolean);
+    const lines = paragraphs.length > 1 ? paragraphs : story.split(/\n+/).map((part) => part.trim()).filter(Boolean);
+    if (!lines.length || lines.length > 60) throw new BadRequestException('Use between 1 and 60 scene paragraphs.');
+    const movie = await this.movies.findOne({ slug });
+    if (!movie) throw new NotFoundException(`No movie with slug "${slug}"`);
+    if (movie.episodeCount >= 12) throw new BadRequestException('A movie can have at most 12 episodes.');
+    const style = movie.style ?? 'classic';
+    const vocab = vocabFor(style);
+    const scenes = compileScenes(lines.map((text, index) => ({
+      speaker: 'narrator', text,
+      ...(index === 0 ? { place: vocab.places[0], time: vocab.times[0] } : {}),
+    })), style);
+    const minutes = minutesFor(scenes);
+    const position = movie.episodeCount;
+    await this.movies.updateOne({ slug }, {
+      $push: { episodes: { position, title, scenes, sceneCount: scenes.length, minutes } },
+      $inc: { episodeCount: 1, totalMinutes: minutes },
+    });
+    this.invalidate();
+    return { slug, episode: position + 1, title, scenes: scenes.length, minutes };
   }
 
   async deleteBySlug(slug: string) {
