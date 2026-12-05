@@ -18,7 +18,10 @@ export class AdminController {
   @Post()
   @HttpCode(201)
   importMovie(@Body() body: unknown) {
-    if (body && typeof body === 'object' && 'episodeTitle' in body && 'story' in body) {
+    // The studio form is not a movie-file import. Route any payload carrying either
+    // studio-specific field through the studio compiler, which returns clear field
+    // validation errors instead of the movie-file schema errors.
+    if (body && typeof body === 'object' && ('episodeTitle' in body || 'story' in body)) {
       return this.movies.createFromStudio(body as { title?: string; slug?: string; synopsis?: string; genre?: string; credit?: string; episodeTitle?: string; story?: string });
     }
     return this.movies.importMovie(body);
