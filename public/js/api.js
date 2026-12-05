@@ -54,7 +54,7 @@ export async function getAdminMovies(apiKey) {
 }
 
 export async function createAdminMovie(apiKey, payload) {
-  const res = await fetch('/api/admin/movies/create', {
+  const res = await fetch('/api/admin/movies', {
     method: 'POST',
     headers: { 'x-api-key': apiKey, 'content-type': 'application/json', accept: 'application/json' },
     body: JSON.stringify(payload),

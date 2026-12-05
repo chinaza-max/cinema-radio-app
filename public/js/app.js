@@ -23,6 +23,32 @@ let unmount = null; // cleanup for the current page (player teardown, observers)
 let navId = 0; // lets a slow request notice the viewer already moved on
 const ADMIN_STORAGE_KEY = 'cinebox_admin_api_key';
 
+// Keep admin form drafts in this browser so refreshes do not erase unfinished work.
+function persistFormDraft(form, key) {
+  if (!form) return;
+  const storageKey = 'cinebox_admin_draft:' + key;
+  const read = () => { try { return JSON.parse(localStorage.getItem(storageKey) || '{}'); } catch { return {}; } };
+  const saved = read();
+  Array.from(form.elements).forEach((field) => {
+    const name = field.id || field.name;
+    if (!name || ['submit', 'button', 'password', 'file'].includes(field.type)) return;
+    if (Object.prototype.hasOwnProperty.call(saved, name)) {
+      if (field.type === 'checkbox') field.checked = !!saved[name]; else field.value = saved[name];
+    }
+  });
+  const save = () => {
+    const values = {};
+    Array.from(form.elements).forEach((field) => {
+      const name = field.id || field.name;
+      if (!name || ['submit', 'button', 'password', 'file'].includes(field.type)) return;
+      values[name] = field.type === 'checkbox' ? field.checked : field.value;
+    });
+    try { localStorage.setItem(storageKey, JSON.stringify(values)); } catch {}
+  };
+  form.addEventListener('input', save); form.addEventListener('change', save);
+  return () => { try { localStorage.removeItem(storageKey); } catch {} };
+}
+
 /* ------------------------------------------------------------------ helpers */
 
 function parse(path) {
@@ -198,6 +224,7 @@ function mountAdminStudio(apiKey, movie) {
   });
   const feedback = $('#episode-feedback', app);
   const form = $('#create-episode-form', app);
+  const clearEpisodeDraft = persistFormDraft(form, 'episode:' + movie.slug);
   const setFeedback = (type, message) => {
     if (!feedback) return;
     feedback.style.display = 'block'; feedback.className = 'admin-alert ' + type;
@@ -212,6 +239,7 @@ function mountAdminStudio(apiKey, movie) {
         title: $('#episode-title', form).value, story: $('#episode-story', form).value,
       });
       setFeedback('success', 'Episode ' + result.episode + ' created with ' + result.scenes + ' scenes.');
+      if (clearEpisodeDraft) clearEpisodeDraft();
       setTimeout(() => showAdminStudio(movie.slug), 700);
     } catch (err) { setFeedback('error', err.message); button.disabled = false; button.textContent = 'Create episode'; }
   });
@@ -286,6 +314,7 @@ function mountAdminDashboard(apiKey) {
 
   const createForm = $('#create-movie-form', app);
   const createFeedback = $('#create-movie-feedback', app);
+  const clearMovieDraft = persistFormDraft(createForm, 'create-movie');
   if (createForm) createForm.addEventListener('submit', async (ev) => {
     ev.preventDefault();
     const button = createForm.querySelector('button[type="submit"]');
@@ -299,6 +328,7 @@ function mountAdminDashboard(apiKey) {
         credit: field('new-movie-credit'), episodeTitle: field('new-episode-title'),
         story: field('new-episode-story'),
       });
+      if (clearMovieDraft) clearMovieDraft();
       navigate('/admin/' + encodeURIComponent(result.slug));
     } catch (err) {
       if (createFeedback) { createFeedback.style.display = 'block'; createFeedback.className = 'admin-alert error'; createFeedback.textContent = err.message; }
