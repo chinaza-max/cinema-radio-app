@@ -146,6 +146,21 @@ export function adminDashboardView(movies) {
 </div>
 
 <div class="admin-card">
+  <div class="admin-card-head"><h2 style="font:400 22px/1.2 var(--display);">Create a Movie</h2><span class="note">No JSON required</span></div>
+  <p class="note">Create a draft movie and its first episode. Add more episodes, generate videos and publish it from the studio.</p>
+  <div id="create-movie-feedback" style="display:none;"></div>
+  <form id="create-movie-form" class="admin-form">
+    <div class="field"><label for="new-movie-title">Movie title</label><input id="new-movie-title" maxlength="80" required placeholder="The Last Delivery"></div>
+    <div class="field"><label for="new-movie-slug">URL slug</label><input id="new-movie-slug" maxlength="60" required placeholder="the-last-delivery" pattern="[a-z0-9]+(?:-[a-z0-9]+)*"></div>
+    <div class="field"><label for="new-movie-synopsis">Synopsis</label><textarea id="new-movie-synopsis" maxlength="600" rows="3" required placeholder="A short description of the movie"></textarea></div>
+    <div class="row"><div class="field"><label for="new-movie-genre">Genre</label><input id="new-movie-genre" maxlength="30" required value="Drama" pattern="[A-Za-z][A-Za-z &-]{1,29}"></div><div class="field"><label for="new-movie-credit">Created by / credit</label><input id="new-movie-credit" maxlength="80" required placeholder="Cinebox Studios"></div></div>
+    <div class="field"><label for="new-episode-title">First episode title</label><input id="new-episode-title" maxlength="80" required placeholder="The Beginning"></div>
+    <div class="field"><label for="new-episode-story">First episode story</label><textarea id="new-episode-story" rows="7" maxlength="12000" required placeholder="Write the episode story. Separate scene paragraphs with a blank line."></textarea></div>
+    <button class="btn" type="submit">Create movie and first episode</button>
+  </form>
+</div>
+
+<div class="admin-card">
   <div class="admin-card-head">
     <h2 style="font:400 22px/1.2 var(--display);">Import Movie</h2>
     <span class="note">Validates and compiles automatically</span>
@@ -194,7 +209,7 @@ export function adminMovieStudioView(movie) {
     </article>`).join('');
   return `<div class="top"><a class="back" href="/admin" data-link>← All movies</a><button class="btn ghost small-btn" id="admin-logout-btn">Log Out</button></div>
     <div class="admin-header"><span class="tag">Movie Studio</span><h1 class="mtitle">${esc(movie.title)}</h1><p class="blurb">${esc(movie.synopsis)}</p>
-    <div class="row"><span class="chip ${movie.published ? 'chip-pub' : 'chip-draft'}">${movie.published ? 'Published' : 'Draft'}</span><span class="note">${movie.episodeCount} episodes · ~${movie.totalMinutes} min</span></div><button class="btn small-btn" id="studio-publish-btn" data-published="${movie.published}">${movie.published ? 'Unpublish movie' : 'Publish movie'}</button></div>
+    <div class="row"><span class="chip ${movie.published ? 'chip-pub' : 'chip-draft'}">${movie.published ? 'Published' : 'Draft'}</span><span class="note">${movie.episodeCount} episodes · ~${movie.totalMinutes} min</span></div>${movie.published ? `<a class="btn" href="/m/${esc(movie.slug)}" target="_blank" rel="noopener">Watch movie</a>` : `<p class="note">Publish this movie to open its public watch page.</p>`}<button class="btn small-btn" id="studio-publish-btn" data-published="${movie.published}">${movie.published ? 'Unpublish movie' : 'Publish movie'}</button></div>
     <section class="admin-card"><h2 style="font:400 22px var(--display)">Create an episode</h2>
       <p class="note">Write the episode as a story. Separate scene paragraphs with a blank line. Each paragraph becomes a narrated scene that you can generate as a video.</p>
       <div id="episode-feedback" style="display:none"></div>
