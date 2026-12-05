@@ -121,6 +121,27 @@ export class MoviesService {
     };
   }
 
+  /** Create a minimal classic-style draft directly from the admin studio form. */
+  async createFromStudio(body: { title?: string; slug?: string; synopsis?: string; genre?: string; credit?: string; episodeTitle?: string; story?: string }) {
+    const title = typeof body?.title === 'string' ? body.title.trim() : '';
+    const slug = typeof body?.slug === 'string' ? body.slug.trim() : '';
+    const synopsis = typeof body?.synopsis === 'string' ? body.synopsis.trim() : '';
+    const genre = typeof body?.genre === 'string' ? body.genre.trim() : '';
+    const credit = typeof body?.credit === 'string' ? body.credit.trim() : '';
+    const episodeTitle = typeof body?.episodeTitle === 'string' ? body.episodeTitle.trim() : '';
+    const story = typeof body?.story === 'string' ? body.story.trim() : '';
+    if (!title || !slug || !synopsis || !genre || !credit || !episodeTitle || !story) throw new BadRequestException('Complete all movie and first episode fields.');
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 60) throw new BadRequestException('Slug must use lowercase letters, numbers and hyphens.');
+    const paragraphs = story.split(/\n\s*\n/).map((part) => part.trim()).filter(Boolean);
+    const lines = paragraphs.length > 1 ? paragraphs : story.split(/\n+/).map((part) => part.trim()).filter(Boolean);
+    if (!lines.length || lines.length > 60) throw new BadRequestException('Use between 1 and 60 scene paragraphs.');
+    const v = vocabFor('classic');
+    const raw = { schemaVersion: SCHEMA_VERSION, slug, title, synopsis, credit, genre, style: 'classic', published: false, featured: false,
+      cover: { place: v.places[0], time: v.times[0], props: [], fx: [], characters: [], camera: v.cameras[0] },
+      cast: { lead: { name: 'Narrator', role: 'Narrator', coat: '#52647a' } },
+      episodes: [{ title: episodeTitle, scenes: lines.map((text, index) => ({ speaker: 'narrator', text, ...(index === 0 ? { place: v.places[0], time: v.times[0] } : {}) })) }] };
+    return this.importMovie(raw);
+  }
   /** Read draft or published episode content for the video-generation worker. */
   async generationData(slug: string, n: number) {
     const movie = await this.movies.findOne({ slug }, { title: 1, cast: 1, episodes: { $slice: [Math.max(0, n - 1), 1] } }).lean();
