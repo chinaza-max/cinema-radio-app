@@ -209,7 +209,7 @@ export function adminMovieStudioView(movie) {
     </article>`).join('');
   return `<div class="top"><a class="back" href="/admin" data-link>← All movies</a><button class="btn ghost small-btn" id="admin-logout-btn">Log Out</button></div>
     <div class="admin-header"><span class="tag">Movie Studio</span><h1 class="mtitle">${esc(movie.title)}</h1><p class="blurb">${esc(movie.synopsis)}</p>
-    <div class="row"><span class="chip ${movie.published ? 'chip-pub' : 'chip-draft'}">${movie.published ? 'Published' : 'Draft'}</span><span class="note">${movie.episodeCount} episodes · ~${movie.totalMinutes} min</span></div><button class="btn small-btn" id="studio-publish-btn" data-published="${movie.published}">${movie.published ? 'Unpublish movie' : 'Publish movie'}</button></div>
+    <div class="row"><span class="chip ${movie.published ? 'chip-pub' : 'chip-draft'}">${movie.published ? 'Published' : 'Draft'}</span><span class="note">${movie.episodeCount} episodes · ~${movie.totalMinutes} min</span></div>${movie.published ? `<a class="btn" href="/m/${esc(movie.slug)}" target="_blank" rel="noopener">Watch movie</a>` : `<p class="note">Publish this movie to open its public watch page.</p>`}<button class="btn small-btn" id="studio-publish-btn" data-published="${movie.published}">${movie.published ? 'Unpublish movie' : 'Publish movie'}</button></div>
     <section class="admin-card"><h2 style="font:400 22px var(--display)">Create an episode</h2>
       <p class="note">Write the episode as a story. Separate scene paragraphs with a blank line. Each paragraph becomes a narrated scene that you can generate as a video.</p>
       <div id="episode-feedback" style="display:none"></div>
