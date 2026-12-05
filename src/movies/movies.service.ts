@@ -131,6 +131,8 @@ export class MoviesService {
     const episodeTitle = typeof body?.episodeTitle === 'string' ? body.episodeTitle.trim() : '';
     const story = typeof body?.story === 'string' ? body.story.trim() : '';
     if (!title || !slug || !synopsis || !genre || !credit || !episodeTitle || !story) throw new BadRequestException('Complete all movie and first episode fields.');
+    if (story.length > 12000) throw new BadRequestException('Episode story must be 12,000 characters or fewer.');
+    if (await this.hasSlug(slug)) throw new BadRequestException('A movie with this slug already exists. Choose another slug.');
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 60) throw new BadRequestException('Slug must use lowercase letters, numbers and hyphens.');
     const paragraphs = story.split(/\n\s*\n/).map((part) => part.trim()).filter(Boolean);
     const lines = paragraphs.length > 1 ? paragraphs : story.split(/\n+/).map((part) => part.trim()).filter(Boolean);
