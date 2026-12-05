@@ -21,6 +21,12 @@ export class AdminController {
     return this.movies.importMovie(body);
   }
 
+  @Post('create')
+  @HttpCode(201)
+  createFromStudio(@Body() body: { title?: string; slug?: string; synopsis?: string; genre?: string; credit?: string; episodeTitle?: string; story?: string }) {
+    return this.movies.createFromStudio(body);
+  }
+
   @Get()
   list() {
     return this.movies.adminList();
