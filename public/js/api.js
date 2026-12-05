@@ -54,13 +54,21 @@ export async function getAdminMovies(apiKey) {
 }
 
 export async function createAdminMovie(apiKey, payload) {
-  const res = await fetch('/api/admin/movies/create', {
+  // Use the canonical collection endpoint. The controller dispatches studio payloads
+  // (episodeTitle + story) to createFromStudio, avoiding dependence on the newer
+  // /create sub-route when an older backend process is still serving this app.
+  const res = await fetch('/api/admin/movies', {
     method: 'POST',
     headers: { 'x-api-key': apiKey, 'content-type': 'application/json', accept: 'application/json' },
     body: JSON.stringify(payload),
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.message || `HTTP ${res.status}`);
+  if (!res.ok) {
+    const err = new Error(data.message || `HTTP ${res.status}`);
+    err.issues = data.issues || [];
+    err.status = res.status;
+    throw err;
+  }
   return data;
 }
 
