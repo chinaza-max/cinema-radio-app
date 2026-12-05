@@ -18,13 +18,10 @@ export class AdminController {
   @Post()
   @HttpCode(201)
   importMovie(@Body() body: unknown) {
+    if (body && typeof body === 'object' && 'episodeTitle' in body && 'story' in body) {
+      return this.movies.createFromStudio(body as { title?: string; slug?: string; synopsis?: string; genre?: string; credit?: string; episodeTitle?: string; story?: string });
+    }
     return this.movies.importMovie(body);
-  }
-
-  @Post('create')
-  @HttpCode(201)
-  createFromStudio(@Body() body: { title?: string; slug?: string; synopsis?: string; genre?: string; credit?: string; episodeTitle?: string; story?: string }) {
-    return this.movies.createFromStudio(body);
   }
 
   @Get()
