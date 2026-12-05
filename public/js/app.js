@@ -144,7 +144,7 @@ async function showVideoWatch(taskId) {
     app.innerHTML = videoWatchView(task);
     document.title = 'AI Scene Preview · Cinebox';
     const video = $('#generated-video', app);
-    if (video && task.videoUrl) video.src = task.videoUrl;
+    if (video && task.videoUrl) { video.muted = false; video.volume = 1; video.src = task.videoUrl; }
     const refreshBtn = $('#refresh-video-task', app);
     if (refreshBtn) refreshBtn.addEventListener('click', refresh);
   };
