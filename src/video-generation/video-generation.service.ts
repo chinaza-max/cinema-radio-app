@@ -1,4 +1,4 @@
-import { Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
+import { HttpException, HttpStatus, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Client } from 'magic-hour';
 import { MoviesService } from '../movies/movies.service';
@@ -53,8 +53,30 @@ export class VideoGenerationService {
         resolution: resolution as any,
       });
     } catch (error: any) {
-      const message = error?.message ?? 'Magic Hour video generation request failed';
-      throw new InternalServerErrorException(message);
+      const providerStatus = Number(error?.status ?? error?.statusCode ?? error?.response?.status);
+      const providerCode = error?.code ?? error?.body?.code ?? error?.data?.code;
+      const providerMessage =
+        error?.body?.message ??
+        error?.data?.message ??
+        error?.response?.data?.message ??
+        error?.message ??
+        'Magic Hour video generation request failed';
+
+      // Magic Hour uses 402 for credit shortages and plan/model restrictions.
+      // Preserve that status so the admin UI can show the real billing/entitlement
+      // problem instead of disguising it as an application 500.
+      if (providerStatus === HttpStatus.PAYMENT_REQUIRED) {
+        throw new HttpException(
+          {
+            message: providerMessage,
+            provider: 'magic-hour',
+            ...(providerCode ? { code: providerCode } : {}),
+          },
+          HttpStatus.PAYMENT_REQUIRED,
+        );
+      }
+
+      throw new InternalServerErrorException(providerMessage);
     }
 
     if (!created?.id) {
