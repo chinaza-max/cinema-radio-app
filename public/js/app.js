@@ -10,7 +10,7 @@
  *   data-play   the tap should start narration (needed because browsers block speech without a tap)
  *   data-fresh  start at the first scene instead of resuming where the viewer stopped
  */
-import { getHomeFragment, getMovie, getEpisode, getAdminMovies, getAdminMovie, createAdminEpisode, generateAdminEpisode, importAdminMovie, togglePublishMovie, deleteAdminMovie, getVideoTask } from './api.js';
+import { getHomeFragment, getMovie, getEpisode, getAdminMovies, getAdminMovie, createAdminMovie, createAdminEpisode, generateAdminEpisode, importAdminMovie, togglePublishMovie, deleteAdminMovie, getVideoTask } from './api.js';
 import { mountPlayer, currentRate } from './player.js';
 import { sceneSvg } from './scene-engine.js';
 import { getSelectedVoice, HAS_TTS, unlockSpeech } from './speech.js';
@@ -283,6 +283,28 @@ function mountAdminDashboard(apiKey) {
       showAdmin();
     });
   }
+
+  const createForm = $('#create-movie-form', app);
+  const createFeedback = $('#create-movie-feedback', app);
+  if (createForm) createForm.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const button = createForm.querySelector('button[type="submit"]');
+    const field = (id) => $('#' + id, createForm).value.trim();
+    button.disabled = true; button.textContent = 'Creating movie…';
+    if (createFeedback) { createFeedback.style.display = 'none'; }
+    try {
+      const result = await createAdminMovie(apiKey, {
+        title: field('new-movie-title'), slug: field('new-movie-slug'),
+        synopsis: field('new-movie-synopsis'), genre: field('new-movie-genre'),
+        credit: field('new-movie-credit'), episodeTitle: field('new-episode-title'),
+        story: field('new-episode-story'),
+      });
+      navigate('/admin/' + encodeURIComponent(result.slug));
+    } catch (err) {
+      if (createFeedback) { createFeedback.style.display = 'block'; createFeedback.className = 'admin-alert error'; createFeedback.textContent = err.message; }
+      button.disabled = false; button.textContent = 'Create movie and first episode';
+    }
+  });
 
   const fileInput = $('#movie-file-input', app);
   const fileChosen = $('#file-chosen-name', app);
