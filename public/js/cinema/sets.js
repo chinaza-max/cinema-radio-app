@@ -226,6 +226,36 @@ function gateProp() {
   return g;
 }
 
+function micProp() {
+  const g = new THREE.Group();
+  const m = metal('#2a2d33', 0.8, 0.35);
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.24, 0.04, 18), m);
+  base.position.y = 0.02;
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 1.45, 8), m);
+  pole.position.y = 0.75;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.05, 14, 10), metal('#8c9099', 0.6, 0.3));
+  head.position.set(0, 1.5, 0.07);
+  g.add(base, pole, head);
+  return g;
+}
+
+function stoolProp() {
+  const g = new THREE.Group();
+  const wood = new THREE.MeshStandardMaterial({ color: '#4a3020', roughness: 0.6 });
+  const top = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.05, 16), wood);
+  top.position.y = 0.72;
+  g.add(top);
+  for (const [x, z] of [[-0.14, -0.14], [0.14, -0.14], [-0.14, 0.14], [0.14, 0.14]]) {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 0.72, 6), wood);
+    leg.position.set(x, 0.36, z);
+    g.add(leg);
+  }
+  const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.03, 0.1, 10), new THREE.MeshStandardMaterial({ color: '#cfe9f2', transparent: true, opacity: 0.55 }));
+  cup.position.set(0.08, 0.8, 0);
+  g.add(cup);
+  return g;
+}
+
 function pylonProp() {
   const g = new THREE.Group();
   const m = new THREE.MeshStandardMaterial({ color: '#3a3f47', metalness: 0.5, roughness: 0.6 });
@@ -276,6 +306,8 @@ const PROP_BUILDERS = {
   crates: () => [cratesProp(), [-5, 0, -3.2]],
   gate: () => [gateProp(), [0, 0, -7]],
   pylon: () => [pylonProp(), [1.6, 0, -2.8]],
+  mic: () => [micProp(), [-0.9, 0, 0.35]],
+  stool: () => [stoolProp(), [2.6, 0, -0.4]],
   bus: () => [busProp(), [-4.4, 0, -4.2]],
 };
 
@@ -591,6 +623,122 @@ function moonSurface(S, quality) {
   S.keyPos = [8, 7, 6];
 }
 
+function comedyStage(S, quality) {
+  const { group } = S;
+  const r = rng(77);
+  const wood = canvasTexture(256, 256, (g, w, h) => {
+    g.fillStyle = '#6b4a30';
+    g.fillRect(0, 0, w, h);
+    const q = rng(5);
+    for (let y = 0; y < h; y += 32) { g.fillStyle = q() < 0.5 ? '#74513a' : '#5f4129'; g.fillRect(0, y, w, 30); g.fillStyle = '#2a1a10'; g.fillRect(0, y + 30, w, 2); }
+  });
+  wood.wrapS = wood.wrapT = THREE.RepeatWrapping;
+  wood.repeat.set(4, 1);
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(20, 0.5, 8), new THREE.MeshStandardMaterial({ map: wood, roughness: 0.55 }));
+  deck.position.set(0, -0.25, -1.4);
+  deck.receiveShadow = true;
+  group.add(deck);
+  // dark house floor in front of the stage
+  const house = new THREE.Mesh(new THREE.PlaneGeometry(40, 20), new THREE.MeshStandardMaterial({ color: '#0c0908', roughness: 1 }));
+  house.rotation.x = -Math.PI / 2;
+  house.position.set(0, -0.5, 6);
+  group.add(house);
+
+  // brick back wall, a warm string of bulbs, a neon sign
+  const brick = canvasTexture(256, 256, (g, w, h) => {
+    g.fillStyle = '#1e100d';
+    g.fillRect(0, 0, w, h);
+    const q = rng(9);
+    for (let y = 0; y < h; y += 32) for (let x = (y / 32) % 2 ? -32 : 0; x < w; x += 64) { g.fillStyle = ['#3a1f1a', '#43231d', '#321b16', '#3c211b'][Math.floor(q() * 4)]; g.fillRect(x + 2, y + 2, 60, 28); }
+  });
+  brick.wrapS = brick.wrapT = THREE.RepeatWrapping;
+  brick.repeat.set(7, 3);
+  const wall = new THREE.Mesh(new THREE.PlaneGeometry(22, 9), new THREE.MeshStandardMaterial({ map: brick, roughness: 0.95 }));
+  wall.position.set(0, 4, -5.3);
+  wall.receiveShadow = true;
+  group.add(wall);
+  const neon = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.2), new THREE.MeshBasicMaterial({
+    map: canvasTexture(512, 128, (g, w, h) => {
+      g.clearRect(0, 0, w, h);
+      g.font = 'bold 84px Georgia, serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.shadowColor = '#ff3d81';
+      g.shadowBlur = 24;
+      g.fillStyle = '#ffd1e3';
+      g.fillText('LIVE', w / 2, h / 2);
+    }),
+    transparent: true,
+    toneMapped: false,
+  }));
+  neon.position.set(0, 5.4, -5.2);
+  group.add(neon);
+  for (let i = 0; i < 17; i++) {
+    const x = -8 + i;
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), glow('#ffd18a', 2.6));
+    bulb.position.set(x, 3.6 + Math.sin(i * 0.39) * 0.35 - 0.2, -5.1);
+    group.add(bulb);
+  }
+  // red velvet curtains either side
+  const velvet = new THREE.MeshStandardMaterial({ color: '#7a1423', roughness: 0.9 });
+  for (const sx of [-1, 1]) {
+    for (let i = 0; i < 5; i++) {
+      const fold = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 8.4, 10), velvet);
+      fold.position.set(sx * (9.3 - i * 0.55), 4.2, -4.2);
+      group.add(fold);
+    }
+  }
+
+  // spotlights: a bright warm pool where the comic stands, with a faint visible beam
+  const beamMat = new THREE.MeshBasicMaterial({ color: '#ffe2b0', transparent: true, opacity: 0.045, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+  for (const x of [-2.2, 0, 2.2]) {
+    const beam = new THREE.Mesh(new THREE.ConeGeometry(1.5, 9, 24, 1, true), beamMat);
+    beam.position.set(x * 0.7, 4.4, -0.2);
+    group.add(beam);
+    const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.28, 0.4, 12), metal('#1c1c22', 0.7, 0.4));
+    lamp.position.set(x * 0.7, 9, -0.2);
+    group.add(lamp);
+  }
+  const spot = new THREE.SpotLight('#ffe2b0', 38, 22, 0.5, 0.6);
+  spot.position.set(0.4, 8.5, 3);
+  spot.target.position.set(0, 1, 0);
+  group.add(spot, spot.target);
+
+  // the audience: dark heads and shoulders in rows, who bounce when a laugh rolls through
+  const people = [];
+  const hues = ['#2b2230', '#352a2a', '#22303a', '#2f2a22', '#2a2f26', '#3a2c38'];
+  const rows = quality === 'low' ? 2 : 3;
+  for (let row = 0; row < rows; row++) {
+    for (let i = -8; i <= 8; i++) {
+      const m = new THREE.MeshStandardMaterial({ color: hues[(i + row * 3 + 20) % hues.length], roughness: 1 });
+      const p = new THREE.Group();
+      const skull = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), new THREE.MeshStandardMaterial({ color: ['#6b4428', '#8a5a3a', '#4e3220', '#c99b7a'][(i + row + 16) % 4], roughness: 1 }));
+      skull.position.set(0, 0.46, 0);
+      p.add(skull);
+      const sh = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 0.2, 4, 8), m);
+      sh.rotation.z = Math.PI / 2;
+      sh.position.y = 0.12;
+      p.add(sh);
+      p.position.set(i * 0.95 + (row % 2) * 0.45 + (r() - 0.5) * 0.2, 0.1 - row * 0.06, 6.2 + row * 1.2);
+      p.userData = { base: p.position.y, ph: r() * 6, k: 0.6 + r() * 0.8 };
+      group.add(p);
+      people.push(p);
+    }
+  }
+  S.anims.push((t) => {
+    // a laugh rolls through every few seconds: 0 -> 1 -> 0
+    const wave = Math.max(0, Math.sin(t * 0.9)) ** 2;
+    for (const p of people) {
+      const sway = Math.sin(t * 1.3 + p.userData.ph) * 0.01;
+      p.position.y = p.userData.base + sway + wave * Math.abs(Math.sin(t * 11 * p.userData.k + p.userData.ph)) * 0.09;
+      p.rotation.z = wave * Math.sin(t * 9 + p.userData.ph) * 0.08;
+    }
+  });
+  S.fogFar = 45;
+  S.camHint = { y: 1.5 };
+  S.keyPos = [0.6, 8, 3.5];
+}
+
 function cityStreet(S, quality) {
   const { group } = S;
   const r = rng(404);
@@ -794,7 +942,7 @@ function ruins(S) {
   S.fogFar = 30;
 }
 
-const PLACES = { bridge, corridor, engine, planet: planetSurface, space, ruins, moon: moonSurface, city: cityStreet };
+const PLACES = { bridge, corridor, engine, planet: planetSurface, space, ruins, moon: moonSurface, city: cityStreet, stage: comedyStage };
 
 /* ------------------------------------------------------------------ public */
 

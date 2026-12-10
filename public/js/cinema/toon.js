@@ -475,6 +475,28 @@ export function createToon(id, member = {}) {
       } else {
         arms[0].elbow.rotation.z = 0;
       }
+      // stand-up poses: a shrug (shoulders up, palms out) and a laugh (head back, body shaking)
+      if (pose === 'shrug') {
+        const k = ease(clamp((now - st.t0) / 0.35, 0, 1));
+        for (const A of arms) {
+          A.shoulder.rotation.z = A.sx * (0.35 * k);
+          A.shoulder.rotation.x = -0.5 * k;
+          A.elbow.rotation.x = -1.0 * k;
+        }
+        torso.position.y = 0.025 * k;
+        head.rotation.z = Math.sin(T * 1.6) * 0.07 * k;
+      } else if (pose === 'laugh') {
+        const k = ease(clamp((now - st.t0) / 0.2, 0, 1));
+        const shake = Math.sin(T * 24) * 0.035 * k;
+        torso.rotation.x = -0.12 * k;
+        torso.position.y = Math.abs(Math.sin(T * 12)) * 0.03 * k;
+        head.rotation.x -= 0.35 * k;
+        for (const A of arms) { A.shoulder.rotation.x = 0.15 * k; A.shoulder.rotation.z = A.sx * 0.12 * k; A.elbow.rotation.x = -0.75 * k; } // hands to the belly
+        torso.rotation.z = shake;
+      } else if (torso.position.y || torso.rotation.z) {
+        torso.position.y = 0;
+        torso.rotation.z = 0;
+      }
       for (const h of halo) { const a = h.a + T * 1.4; h.d.position.set(Math.cos(a) * 0.24, Math.sin(a * 2) * 0.04, Math.sin(a) * 0.24); }
       if (cape) cape.rotation.x = 0.1 + g * (0.55 + (mode === 'dash' ? 0.5 : 0)) + Math.sin(T * 4 + st.phase) * 0.05 * (0.3 + g);
 

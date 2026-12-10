@@ -1,0 +1,327 @@
+{
+  "schemaVersion": 1,
+  "slug": "open-mic-night",
+  "title": "Open Mic Night",
+  "synopsis": "A Lagos stand-up night: Kunle takes the stage with jokes about danfo conductors, two-percent phone batteries, a family WhatsApp group and the world's most mysterious flower. Original comedy set in a 3D club with a laughing audience.",
+  "credit": "Original comedy script and characters.",
+  "genre": "Comedy",
+  "style": "cinema",
+  "poster": "/posters/open-mic-night.jpg",
+  "featured": true,
+  "cover": {
+    "place": "stage",
+    "time": "night",
+    "props": [
+      "mic"
+    ],
+    "fx": [
+      "dust"
+    ],
+    "characters": [
+      "kunle:200:shrug"
+    ],
+    "camera": "wide"
+  },
+  "cast": {
+    "kunle": {
+      "name": "Kunle",
+      "role": "Stand-up comedian",
+      "model": "toon",
+      "skin": "#7a4c2e",
+      "hair": "#111111",
+      "hairstyle": "short",
+      "coat": "#2a9d8f",
+      "coat2": "#e9c46a",
+      "pants": "#22303c",
+      "trim": "#e9c46a",
+      "gear": "belt",
+      "build": "regular",
+      "tag": "#52d1c2",
+      "voice": "en-NG-AbeoNeural",
+      "rate": 1.05
+    },
+    "mc": {
+      "name": "Madam Joke",
+      "role": "Host",
+      "model": "toon",
+      "skin": "#5a3825",
+      "hair": "#111111",
+      "hairstyle": "afro",
+      "coat": "#9d4edd",
+      "coat2": "#c77dff",
+      "pants": "#22223b",
+      "trim": "#ffffff",
+      "gear": "glasses,scarf",
+      "build": "stocky",
+      "tag": "#c77dff",
+      "voice": "en-NG-EzinneNeural"
+    }
+  },
+  "episodes": [
+    {
+      "title": "Open Mic Night",
+      "scenes": [
+        {
+          "speaker": "mc",
+          "text": "Good evening, Lagos! Welcome to Open Mic Night. Tonight the room is full, the generator is on, and the jokes are mostly legal. Please welcome Kunle!",
+          "characters": [
+            "mc:130",
+            "kunle:300"
+          ],
+          "place": "stage",
+          "time": "night",
+          "props": [
+            "mic"
+          ],
+          "camera": "wide"
+        },
+        {
+          "speaker": "kunle",
+          "text": "Thank you, thank you. Please, sit down. The light is on, so you are all very excited, and I understand. I also clap when the light comes back.",
+          "characters": [
+            "kunle:200:shrug",
+            "mc:360"
+          ],
+          "place": "stage",
+          "time": "night",
+          "props": [
+            "mic"
+          ],
+          "camera": "medium"
+        },
+        {
+          "speaker": "kunle",
+          "text": "Because in Lagos, when the light returns, the whole street shouts together. Up NEPA! Like we just won the World Cup. Sir, it is electricity. It is the bare minimum, but we celebrate it like a miracle.",
+          "characters": [
+            "kunle:200:point"
+          ],
+          "place": "stage",
+          "time": "night",
+          "props": [
+            "mic"
+          ],
+          "camera": "medium"
+        },
+        {
+          "speaker": "kunle",
+          "text": "I came here by danfo. The conductor looks at me and says, Oga, your change is coming. Sir, my change has been coming since twenty nineteen. It is probably stuck in the same traffic as everyone else.",
+          "characters": [
+            "kunle:200:shrug"
+          ],
+          "place": "stage",
+          "time": "night",
+          "props": [
+            "mic"
+          ],
+          "camera": "medium"
+        },
+        {
+          "speaker": "kunle",
+          "text": "And that is the thing about the danfo. The driver and the conductor argue the whole way. Not with each other. With the road. And the road never apologises.",
+          "characters": [
+            "kunle:200"
+          ],
+          "place": "stage",
+          "time": "night",
+          "props": [
+            "mic"
+          ],
+          "camera": "close"
+        },
+        {
+          "speaker": "narrator",
+          "text": "The audience was laughing now, a big warm wave rolling through the dark.",
+          "characters": [
+            "kunle:200:laugh"
+          ],
+          "place": "stage",
+          "time": "night",
+          "props": [
+            "mic"
+          ],
+          "camera": "wide"
+        },
+        {
+          "speaker": "kunle",
+          "text": "My phone is at two percent. In any other country, two percent means you must hurry. In Nigeria, two percent is a spiritual percentage. It has been two percent for three hours. It is fasting.",
+          "characters": [
+            "kunle:200:shrug"
+          ],
+          "place": "stage",
+          "time": "night",
+          "props": [
+            "mic"
+          ],
+          "camera": "medium"
+        },
+        {
+          "speaker": "kunle",
+          "text": "Now my mother says, Kunle, why are you always on that phone? Mummy, you are on the phone more than me. You have forty seven people in your family WhatsApp group.",
+          "characters": [
+            "kunle:200:point"
+          ],
+          "place": "stage",
+          "time": "night",
+          "props": [
+            "mic"
+          ],
+          "camera": "medium"
+        }
+      ]
+    },
+    {
+      "title": "The Flower Does Not Exist",
+      "scenes": [
+        {
+          "speaker": "kunle",
+          "text": "And that group has exactly one purpose. Good morning pictures of flowers. My uncle sends a flower at five in the morning. Every single day. A new flower, every day.",
+          "characters": [
+            "kunle:200"
+          ],
+          "place": "stage",
+          "time": "night",
+          "props": [
+            "mic"
+          ],
+          "camera": "medium"
+        },
+        {
+          "speaker": "kunle",
+          "text": "I have lived in this city for thirty years, and I have never seen that flower. Not once. That flower does not exist. My uncle is running a flower company inside his phone.",
+          "characters": [
+            "kunle:200:shrug"
+          ],
+          "place": "stage",
+          "time": "night",
+          "props": [
+            "mic"
+          ],
+          "camera": "medium"
+        },
+        {
+          "speaker": "kunle",
+          "text": "And if you do not reply, he calls. Kunle, did you see the flower? Yes, Uncle. It is a beautiful flower. Which one was your favourite? Uncle, there is only one flower.",
+          "characters": [
+            "kunle:200:laugh"
+          ],
+          "place": "stage",
+          "time": "night",
+          "props": [
+            "mic"
+          ],
+          "camera": "medium"
+        },
+        {
+          "speaker": "mc",
+          "text": "Ladies and gentlemen, he is doing very well tonight. Kunle, we are told you have a view on jollof.",
+          "characters": [
+            "mc:120",
+            "kunle:300"
+          ],
+          "place": "stage",
+          "time": "night",
+          "props": [
+            "mic"
+          ],
+          "camera": "wide"
+        },
+        {
+          "speaker": "kunle",
+          "text": "I do. People argue all day about whose jollof is the best. In my house, there is only one jollof. My mother's. And she remembers who took two plates.",
+          "characters": [
+            "kunle:200:point"
+          ],
+          "place": "stage",
+          "time": "night",
+          "props": [
+            "mic"
+          ],
+          "camera": "medium"
+        },
+        {
+          "speaker": "kunle",
+          "text": "She does not say anything at the table. She just smiles. And then, at Christmas, you are the one who has to wash the pot. Nobody warned me. Jollof has consequences.",
+          "characters": [
+            "kunle:200"
+          ],
+          "place": "stage",
+          "time": "night",
+          "props": [
+            "mic"
+          ],
+          "camera": "close"
+        },
+        {
+          "speaker": "kunle",
+          "text": "A girl once told me, You reply too late. I said, I am so sorry, my data was fighting for its life. She said, That is not an excuse. I said, You have never seen a data bundle at four percent.",
+          "characters": [
+            "kunle:200:shrug"
+          ],
+          "place": "stage",
+          "time": "night",
+          "props": [
+            "mic"
+          ],
+          "camera": "medium"
+        },
+        {
+          "speaker": "kunle",
+          "text": "But the real hero of this country is the generator man. He is not a mechanic. He is a doctor. He listens to the machine, shakes his head slowly, and says, Oga, this one is serious.",
+          "characters": [
+            "kunle:200:nod"
+          ],
+          "place": "stage",
+          "time": "night",
+          "props": [
+            "mic"
+          ],
+          "camera": "medium"
+        },
+        {
+          "speaker": "kunle",
+          "text": "And then he fixes it by hitting it. With a spanner. And the generator wakes up. That is not engineering. That is respect.",
+          "characters": [
+            "kunle:200:laugh"
+          ],
+          "place": "stage",
+          "time": "night",
+          "props": [
+            "mic"
+          ],
+          "camera": "wide"
+        },
+        {
+          "speaker": "kunle",
+          "text": "You have been a wonderful crowd. Go home, call your mother, eat your jollof, and please, if you ever see my uncle's flower, send me the address. Goodnight, Lagos!",
+          "characters": [
+            "kunle:200",
+            "mc:350"
+          ],
+          "place": "stage",
+          "time": "night",
+          "props": [
+            "mic"
+          ],
+          "fx": [
+            "dust"
+          ],
+          "camera": "wide"
+        },
+        {
+          "speaker": "mc",
+          "text": "Kunle, everyone! Give him a big hand. And do not forget to reply to your family WhatsApp group. The flower is waiting.",
+          "characters": [
+            "mc:200:wave",
+            "kunle:320"
+          ],
+          "place": "stage",
+          "time": "night",
+          "props": [
+            "mic"
+          ],
+          "camera": "wide"
+        }
+      ]
+    }
+  ]
+}

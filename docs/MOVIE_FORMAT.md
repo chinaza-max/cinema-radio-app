@@ -222,19 +222,19 @@ Cast changes for cinema: `model` is **required** (and forbidden in classic movie
 Scenes use the same fields as classic (`place`, `time`, `props`, `fx`, `characters`, `camera`, poses) with the cinema lists below. Character positions `id:x` run 0 to 400 across the set. If `camera` is omitted, narration cycles `wide, orbit, high, wide, out` and speakers cycle `medium, close, medium, low, close`.
 
 **Models** (`model`): `soldier`, `michelle`, `avatar`, `android`, `robot`, `hologram`, `toon`
-- `soldier` armoured human, `michelle` woman in yellow trousers, `avatar` man in a suit (mouth moves), `android` silver android, `robot` small yellow robot, `hologram` a glowing face (mouth moves; good for a ship AI), `toon` a cartoon human built in code (mouth moves, blinks) whose look comes from the cast fields below.
+- `soldier` armoured human, `michelle` woman in yellow trousers, `avatar` man in a suit (mouth moves), `android` silver android, `robot` small yellow robot, `hologram` a glowing face (mouth moves; good for a ship AI), `toon` (also `human`, the same builder) a cartoon human built in code (mouth moves, blinks) whose look comes from the cast fields below.
 
 **Toon look** (only for `model: "toon"`): `skin`, `hair` (colour), `hairstyle` (`short`, `afro`, `long`, `bun`, `bald`, `cap`, `braids`, `cowl`), `coat`, `coat2`, `pants`, `trim` (colours), `gear` (comma list of `mask`, `glasses`, `cape`, `belt`, `bolt`, `coat`, `scarf`, `headband`, `suit`, `visor` glowing face screen, `halo` orbiting lights), `build` (`slim`, `regular`, `stocky`), `sc` (size), `beard`.
 
-**Places**: `bridge`, `corridor`, `engine`, `planet`, `space`, `ruins`, `moon`, `city` (a lit evening street)
+**Places**: `bridge`, `corridor`, `engine`, `planet`, `space`, `ruins`, `moon`, `city` (a lit evening street), `stage` (a comedy club: spotlight, brick wall, neon LIVE sign, an audience that laughs)
 
 **Times**: `day`, `dusk`, `night`, `alert`, `dim`
 
-**Props**: `hologram`, `monolith`, `beacon`, `pod`, `crates`, `gate`, `pylon` (crackling transformer), `bus` (yellow danfo)
+**Props**: `hologram`, `monolith`, `beacon`, `pod`, `crates`, `gate`, `pylon` (crackling transformer), `bus` (yellow danfo), `mic` (mic stand), `stool` (stool with a glass of water)
 
 **Effects** (`fx`): `dust`, `sparks`, `alarm`, `glitch`, `streaks`, `haze`
 
-**Poses**: `run`, `sneak`, `nod`, `shake`, `sad`, `point`, `wave`, `fall`, `dash` (super-speed burst; toon shows lightning, other models run)
+**Poses**: `run`, `sneak`, `nod`, `shake`, `sad`, `point`, `wave`, `fall`, `dash` (super-speed burst; toon shows lightning, other models run), `shrug` and `laugh` (toon only: shoulders up with palms out, and head back with the body shaking; other models stand still)
 
 **Cameras**: `wide`, `medium`, `close`, `low`, `high`, `orbit`, `in`, `out`, `l`, `r`
 
