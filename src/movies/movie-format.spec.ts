@@ -133,6 +133,11 @@ describe('movie-format', () => {
       expect(issues((m) => (m.episodes[0].scenes[0].place = 'city'))).toBe('');
     });
 
+    it('accepts the stand-up stage, its props and the shrug and laugh poses', () => {
+      expect(issues((m: any) => Object.assign(m.episodes[0].scenes[0], { place: 'stage', props: ['mic', 'stool'], characters: ['cap:200:shrug'] }))).toBe('');
+      expect(issues((m: any) => (m.episodes[0].scenes[0].characters = ['cap:200:laugh']))).toBe('');
+    });
+
     it('requires a known 3D model on every cast member', () => {
       expect(issues((m) => delete m.cast.cap.model)).toMatch(/cast\.cap\.model: cinema movies need a model/);
       expect(issues((m) => (m.cast.cap.model = 'dragon'))).toMatch(/unknown model "dragon"/);

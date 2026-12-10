@@ -26,6 +26,7 @@ export const MODELS = {
   hologram: { url: '/models/hologram.glb', bytes: 332808, height: 0.6, face: true },
   // Built in code from the cast fields (skin, hair, hairstyle, coat, coat2, pants, trim, gear, build, sc): no download.
   toon: { bytes: 0, height: 1.75, toon: true },
+  human: { bytes: 0, height: 1.75, toon: true }, // same builder as toon
 };
 
 /* ------------------------------------------------------------------ loading */
@@ -154,7 +155,7 @@ const spin = (bone, x = 0, y = 0, z = 0) => {
 const ease = (t) => t * t * (3 - 2 * t);
 
 export async function createActor(id, member, renderer) {
-  if (member.model === 'toon') return createToon(id, member);
+  if (member.model === 'toon' || member.model === 'human') return createToon(id, member);
   const spec = MODELS[member.model] ?? MODELS.soldier;
   const src = await loadModel(member.model in MODELS ? member.model : 'soldier', renderer);
   const root = cloneSkinned(src.scene);
