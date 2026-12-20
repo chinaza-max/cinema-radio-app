@@ -138,7 +138,7 @@ export class VideoGenerationService {
     };
 
     try {
-      const remote: any = await this.createClient().v1.videoProjects.get(local.providerTaskId);
+      const remote: any = await this.createClient().v1.videoProjects.get({ id: local.providerTaskId });
       local.status = remote.status ?? local.status;
       const download = Array.isArray(remote.downloads) ? remote.downloads[0] : undefined;
       if (download?.url) local.videoUrl = download.url;
