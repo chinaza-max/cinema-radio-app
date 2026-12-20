@@ -18,7 +18,7 @@ export async function createApp(): Promise<NestExpressApplication> {
 
   // Serve experiment directory URLs explicitly. The general public handler below uses index:false
   // so it cannot automatically resolve index.html for these directories.
-  for (const experiment of ['ara3d-character-lab', 'physics-house']) {
+  for (const experiment of ['ara3d-character-lab', 'physics-house', 'bedtime-short-film']) {
     app.useStaticAssets(join(PUBLIC_DIR, 'experiments', experiment), {
       index: 'index.html',
       maxAge: '1h',
