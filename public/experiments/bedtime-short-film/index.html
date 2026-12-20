@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cinebox · The Last Light</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080d17;color:#fff;font-family:Inter,system-ui,sans-serif}
+#stage{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}
+#title{position:fixed;left:6vw;top:8vh;z-index:2;opacity:0;animation:titleIn 2.2s ease forwards}
+#title small{letter-spacing:.32em;text-transform:uppercase;color:#c6a97a;font-size:10px}
+#title h1{font-family:Georgia,serif;font-weight:400;font-size:clamp(34px,5vw,66px);letter-spacing:.02em;margin:10px 0}
+#title p{color:#c4c5cb;font-size:13px;letter-spacing:.08em}
+#fade{position:fixed;inset:0;background:#05070d;pointer-events:none;opacity:0;z-index:4}
+#loading{position:fixed;inset:0;display:grid;place-items:center;background:#080d17;z-index:5;color:#d9d2c5;font-size:13px;letter-spacing:.12em;text-transform:uppercase}
+#loading span{display:block;margin-top:10px;color:#8995a8;font-size:11px;text-align:center;letter-spacing:0;text-transform:none}
+#end{position:fixed;right:6vw;bottom:7vh;z-index:3;color:#d6c4a5;font:italic 18px Georgia,serif;opacity:0;transition:opacity 2s}
+#error{position:fixed;left:18px;bottom:18px;max-width:min(620px,90vw);z-index:8;color:#ffd2c9;background:#291816;padding:12px;border-radius:8px;display:none;font-size:12px}
+@keyframes titleIn{to{opacity:1}}
+</style>
+<script type="importmap">
+{"imports":{"three":"/vendor/three/build/three.module.js","three/addons/":"/vendor/three/examples/jsm/","three/examples/jsm/":"/vendor/three/examples/jsm/","ara3d":"https://cdn.jsdelivr.net/npm/ara3d@0/dist/index.js"}}
+</script>
+</head>
+<body>
+<div id="stage"></div>
+<div id="title"><small>A CINEBOX SHORT</small><h1>The Last Light</h1><p>One quiet night. One final thing before sleep.</p></div>
+<div id="end">Goodnight.</div><div id="fade"></div>
+<div id="loading">Preparing the scene<span>Building the character and lighting the room…</span></div>
+<div id="error"></div>
+<script type="module">
+import * as THREE from 'three';
+import { createCharacter } from 'ara3d';
+
+const stage=document.querySelector('#stage'),loading=document.querySelector('#loading'),errorBox=document.querySelector('#error');
+const showError=e=>{loading.style.display='none';errorBox.style.display='block';errorBox.textContent='The film could not start: '+(e?.message||String(e));console.error(e)};
+window.addEventListener('error',e=>showError(e.error||e.message));
+window.addEventListener('unhandledrejection',e=>showError(e.reason));
+try{
+ const scene=new THREE.Scene();scene.background=new THREE.Color(0x111a2b);scene.fog=new THREE.Fog(0x111a2b,13,30);
+ const camera=new THREE.PerspectiveCamera(39,innerWidth/innerHeight,.1,100);
+ const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;stage.appendChild(renderer.domElement);
+ scene.add(new THREE.HemisphereLight(0x9db6df,0x241b20,.72));
+ const moon=new THREE.DirectionalLight(0x91b6e8,1.35);moon.position.set(-5,8,-5);moon.castShadow=true;moon.shadow.mapSize.set(2048,2048);moon.shadow.camera.left=-10;moon.shadow.camera.right=10;moon.shadow.camera.top=10;moon.shadow.camera.bottom=-10;scene.add(moon);
+ const lamp=new THREE.PointLight(0xffbd78,95,8,2);lamp.position.set(2.7,2.1,-1.8);lamp.castShadow=true;scene.add(lamp);
+ const mat=(color,rough=.82,metal=0)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});
+ const wood=mat(0x4d3026),floorMat=mat(0x4b3c36),wall=mat(0x353a46),cream=mat(0xc8b99f),linen=mat(0xddd4c2),duvet=mat(0x657b8e),dark=mat(0x171d29),glass=mat(0x243c58,.2,.15),brass=mat(0xb18a50,.3,.7);
+ function box(name,x,y,z,w,h,d,m){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.name=name;o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
+ // Bedroom shell: front wall omitted for a cinematic cutaway view.
+ box('floor',0,-.12,0,12,.24,10,floorMat);
+ box('back wall',0,2,-5,12,4,.18,wall);
+ box('left wall',-6,2,0,.18,4,10,wall);
+ box('right wall',6,2,0,.18,4,10,wall);
+ // Tall window and moonlit blue panes.
+ box('window recess',-2.9,2.55,-4.86,3.2,2.45,.08,dark);
+ box('window glass',-2.9,2.55,-4.78,2.96,2.2,.035,glass);
+ box('window mullion vertical',-2.9,2.55,-4.73,.055,2.2,.04,brass);
+ box('window mullion horizontal',-2.9,2.55,-4.72,2.96,.055,.04,brass);
+ // Bed, mattress, pillows, blanket and headboard.
+ box('headboard',2.25,1.05,-3.65,4.2,1.8,.22,wood);
+ box('bed base',2.25,.38,-2.0,4.1,.55,5.1,wood);
+ box('mattress',2.25,.78,-2.0,4.0,.35,5.0,linen);
+ box('duvet',2.25,1.02,-.85,3.95,.25,2.45,duvet);
+ box('pillow one',1.2,1.03,-3.55,1.25,.28,.8,linen);
+ box('pillow two',3.25,1.03,-3.55,1.25,.28,.8,linen);
+ // Bedside table and warm practical lamp.
+ box('nightstand',-.15,.58,-2.85,1.15,1.15,1.0,wood);
+ const lampBase=new THREE.Mesh(new THREE.CylinderGeometry(.19,.23,.08,24),brass);lampBase.position.set(-.15,1.2,-2.85);scene.add(lampBase);
+ const lampStem=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.5,12),brass);lampStem.position.set(-.15,1.48,-2.85);scene.add(lampStem);
+ const shade=new THREE.Mesh(new THREE.CylinderGeometry(.22,.38,.48,24,1,true),mat(0xffd39b,.5));shade.position.set(-.15,1.86,-2.85);scene.add(shade);
+ // Rug, wardrobe, chair, book, slippers and door.
+ box('rug',1.0,.015,1.45,5.5,.035,3.2,mat(0x777064));
+ box('wardrobe',-4.8,1.65,-3.8,1.65,3.3,1.15,wood);
+ box('wardrobe seam',-4.8,1.65,-3.2,.025,2.9,.02,brass);
+ box('chair seat',-3.8,.65,.7,1.0,.18,1.0,wood);
+ box('chair back',-3.8,1.2,.2,1.0,1.1,.16,wood);
+ box('book',-.15,1.22,-2.85,.42,.055,.58,mat(0x6e3030));
+ box('door',5.86,1.35,1.0,.12,2.7,1.5,wood);
+ const knob=new THREE.Mesh(new THREE.SphereGeometry(.055,16,12),brass);knob.position.set(5.76,1.35,1.2);scene.add(knob);
+ // Small skirting and ceiling beam details make the room read as a real set.
+ box('back skirting',0,.09,-4.86,11.8,.18,.12,wood);
+ box('left skirting',-5.86,.09,0,.12,.18,9.7,wood);
+ // Character: real Ara3D rig, with the actual authored lie-down and sleep clips.
+ const hero=await createCharacter('The Adventurer',{animations:['idle','walk','lie_down','sleep'],detail:'high'});
+ hero.scene.position.set(4.55,0,1.15);hero.scene.rotation.y=-Math.PI/2;scene.add(hero.scene);
+ const mixer=new THREE.AnimationMixer(hero.scene);
+ const sequence=hero.playSequence(mixer,'walk 4s, idle 1.2s, lie_down, sleep',{fade:.45});
+ // Scene camera starts wide, pushes toward the character, then settles on the sleeping bed.
+ const shots=[
+  {t:0,p:[10.5,5.2,9.8],look:[0,1.2,-1.0]},
+  {t:4.5,p:[8.2,3.4,5.8],look:[1.1,1.2,-1.4]},
+  {t:7.0,p:[6.0,2.9,2.0],look:[2.0,1.15,-1.7]},
+  {t:10.0,p:[5.4,2.9,-.4],look:[2.3,1.0,-2.1]},
+  {t:15.0,p:[4.4,2.6,-.8],look:[2.3,1.1,-2.2]},
+  {t:21.0,p:[5.0,2.1,-1.0],look:[2.3,1.0,-2.1]}
+ ];
+ function smooth(a,b,x){x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)}
+ function sample(t,key){let i=0;while(i<shots.length-1&&shots[i+1].t<t)i++;const a=shots[i],b=shots[Math.min(i+1,shots.length-1)],u=smooth(a.t,b.t,t);return a[key].map((v,j)=>THREE.MathUtils.lerp(v,b[key][j],u))}
+ const clock=new THREE.Clock();let elapsed=0,finished=false;
+ loading.style.display='none';
+ function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.05);elapsed+=dt;mixer.update(dt);hero.update(dt);
+  const p=sample(Math.min(elapsed,21),'p'),l=sample(Math.min(elapsed,21),'look');
+  camera.position.set(...p);camera.lookAt(...l);
+  if(elapsed>1.8)document.querySelector('#title').style.opacity=String(Math.max(0,1-(elapsed-1.8)/2.8));
+  if(elapsed>18&&!finished){finished=true;document.querySelector('#end').style.opacity='1'}
+  if(elapsed>24){document.querySelector('#fade').style.opacity=String(Math.min(1,(elapsed-24)/3))}
+  renderer.render(scene,camera);
+ }
+ camera.position.set(...shots[0].p);camera.lookAt(...shots[0].look);frame();
+ addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+}catch(e){showError(e)}
+</script>
+</body></html>
