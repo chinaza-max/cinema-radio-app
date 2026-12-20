@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cinebox · Physics House Lab</title>
+<style>
+:root{color-scheme:dark;--bg:#09111d;--panel:#111d2b;--line:#293c50;--muted:#9fb0c3;--text:#edf5ff;--accent:#8bd3ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 Inter,system-ui,sans-serif;overflow:hidden}
+#app{position:fixed;inset:0}canvas{display:block}
+.hud{position:fixed;z-index:2;top:16px;left:16px;width:min(350px,calc(100vw - 32px));background:#0d1826eF;border:1px solid var(--line);border-radius:15px;padding:15px;backdrop-filter:blur(12px);box-shadow:0 12px 40px #0005}
+h1{font-size:17px;margin:0 0 4px}.sub{color:var(--muted);font-size:12px;margin-bottom:12px}
+.status{font-size:12px;color:#bce8a4;margin-bottom:10px}.controls{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+button{font:inherit;color:var(--text);background:#1a2c40;border:1px solid #38516b;border-radius:9px;padding:9px;cursor:pointer}button:hover{border-color:var(--accent)}button.active{background:#d7efff;color:#102033}
+.help{margin-top:11px;color:var(--muted);font-size:11px}.help b{color:#e8f3ff}.readout{display:flex;justify-content:space-between;border-top:1px solid var(--line);margin-top:11px;padding-top:9px;color:var(--muted);font-size:11px}
+.crosshair{position:fixed;left:50%;top:50%;width:8px;height:8px;border:1px solid #fff9;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none}
+.toast{position:fixed;z-index:3;bottom:22px;left:50%;transform:translateX(-50%);background:#0d1826ed;border:1px solid var(--line);padding:10px 15px;border-radius:10px;color:#eaf4ff;font-size:12px;opacity:0;transition:opacity .2s;pointer-events:none}
+@media(max-width:600px){.hud{top:8px;left:8px;padding:11px}.help{max-width:300px}}
+</style>
+</head>
+<body>
+<div id="app"></div><div class="crosshair"></div>
+<section class="hud">
+  <h1>Physics House Lab</h1>
+  <div class="sub">Cinebox · first interactive environment prototype</div>
+  <div class="status" id="status">Loading 3D world and physics…</div>
+  <div class="controls">
+    <button id="grab">Pick up: E</button><button id="reset">Reset objects</button>
+    <button id="view" class="active">Third-person view</button><button id="helpToggle">Controls</button>
+  </div>
+  <div class="help" id="help">
+    <b>W A S D</b> move · <b>Space</b> jump · <b>Mouse</b> look around<br>
+    <b>E</b> pick up / drop the nearest object · <b>Click</b> to lock mouse<br>
+    Walk into the wooden box or ball to push them. Try dropping an object from a height.
+  </div>
+  <div class="readout"><span id="held">Hands: empty</span><span id="position">Position: 0, 0</span></div>
+</section>
+<div class="toast" id="toast"></div>
+<script type="module">
+import * as THREE from '/vendor/three/build/three.module.js';
+import { OrbitControls } from '/vendor/three/examples/jsm/controls/OrbitControls.js';
+import * as CANNON from 'https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js';
+
+const app=document.getElementById('app'),status=document.getElementById('status'),toastEl=document.getElementById('toast');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bb4c8);scene.fog=new THREE.Fog(0x9bb4c8,22,55);
+const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,100);camera.position.set(6,6,9);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;app.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xdceeff,0x6b5746,2.1));
+const sun=new THREE.DirectionalLight(0xffedcf,2.5);sun.position.set(-5,12,7);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-16;sun.shadow.camera.right=16;sun.shadow.camera.top=16;sun.shadow.camera.bottom=-16;scene.add(sun);
+const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,1,0);controls.enableDamping=true;controls.maxPolarAngle=Math.PI*.48;
+const world=new CANNON.World({gravity:new CANNON.Vec3(0,-9.82,0)});world.broadphase=new CANNON.SAPBroadphase(world);world.allowSleep=true;world.defaultContactMaterial.friction=.45;world.defaultContactMaterial.restitution=.12;
+const mat=(color,roughness=.8)=>new THREE.MeshStandardMaterial({color,roughness});
+const materials={wall:mat(0xe4d8c3),floor:mat(0xb58c62),wood:mat(0x895a36),dark:mat(0x3c3029),blue:mat(0x416b91),green:mat(0x64865b),skin:mat(0x8d583c),shirt:mat(0x236a78),pants:mat(0x27394f),white:mat(0xf1eee5),red:mat(0xb94b3c),yellow:mat(0xd6a642)};
+function boxMesh(name,x,y,z,sx,sy,sz,material,staticBody=true,mass=0){const mesh=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);mesh.name=name;mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);const shape=new CANNON.Box(new CANNON.Vec3(sx/2,sy/2,sz/2));const body=new CANNON.Body({mass,shape,position:new CANNON.Vec3(x,y,z),material:new CANNON.Material({friction:.5,restitution:.12})});if(staticBody)body.type=CANNON.Body.STATIC;world.addBody(body);return {mesh,body,initial:new CANNON.Vec3(x,y,z)}}
+function plane(x,y,z,sx,sz,material){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,.2,sz),material);m.position.set(x,y-.1,z);m.receiveShadow=true;scene.add(m);const b=new CANNON.Body({mass:0,shape:new CANNON.Box(new CANNON.Vec3(sx/2,.1,sz/2)),position:new CANNON.Vec3(x,y-.1,z)});world.addBody(b);return {mesh:m,body:b}}
+const objects=[];
+plane(0,0,0,18,16,materials.floor);
+// House perimeter with a wide open front for visibility
+boxMesh('Back wall',0,1.65,-8,18,3.3,.25,materials.wall);
+boxMesh('Left wall',-9,1.65,0,.25,3.3,16,materials.wall);
+boxMesh('Right wall',9,1.65,0,.25,3.3,16,materials.wall);
+boxMesh('Back window frame',-3,2.05,-7.83,3.2,1.65,.12,materials.blue);
+boxMesh('Window glass',-3,2.05,-7.75,2.85,1.3,.04,mat(0x9bc7dc,.25));
+boxMesh('Kitchen divider',3.1,1.5,-3.1,.16,3,5.7,materials.white);
+boxMesh('Bedroom divider',-4.7,1.5,-3.2,7.8,3,.16,materials.white);
+boxMesh('Door opening lintel',1.6,2.9,-3.1,2.8,.2,.2,materials.white);
+// doorway is open, door leaf as a hinged-looking movable prop
+const door=boxMesh('Door',1.6,1.35,-3.08,1.25,2.7,.12,materials.wood,true);
+door.mesh.userData.door=true;
+// Furniture: sofa, coffee table, kitchen counter, bed, wardrobe
+boxMesh('Sofa base',-1.2,.42,1.2,3.1,.65,1.1,materials.blue);
+boxMesh('Sofa back',-1.2,1.05,.72,3.1,.8,.28,materials.blue);
+boxMesh('Sofa arm left',-2.65,.75,1.2,.35,.75,1.1,materials.blue);
+boxMesh('Sofa arm right',.25,.75,1.2,.35,.75,1.1,materials.blue);
+boxMesh('Coffee table top',-1.1,.85,3.0,2.1,.16,1.0,materials.wood);
+for(const x of [-1.95,-.25])for(const z of [2.65,3.35])boxMesh('Table leg',x,.4,z,.12,.8,.12,materials.dark);
+boxMesh('Kitchen counter',5.7,.95,-5.7,4.8,1.8,1.4,materials.green);
+boxMesh('Kitchen top',5.7,1.9,-5.7,5,.15,1.55,materials.white);
+boxMesh('Bed frame',-6.6,.45,-5.7,3.6,.7,4.0,materials.wood);
+boxMesh('Mattress',-6.6,.9,-5.7,3.5,.35,3.9,materials.white);
+boxMesh('Wardrobe',-8,1.45,-2.1,1.3,2.9,1.4,materials.wood);
+// Dynamic objects
+function dynamicBox(name,x,y,z,sx,sy,sz,material,mass=2){const mesh=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);const body=new CANNON.Body({mass,shape:new CANNON.Box(new CANNON.Vec3(sx/2,sy/2,sz/2)),position:new CANNON.Vec3(x,y,z),linearDamping:.16,angularDamping:.22,allowSleep:true});world.addBody(body);const item={name,mesh,body,initial:new CANNON.Vec3(x,y,z),initialQ:body.quaternion.clone()};objects.push(item);return item}
+function dynamicSphere(name,x,y,z,r,material,mass=1){const mesh=new THREE.Mesh(new THREE.SphereGeometry(r,28,20),material);mesh.castShadow=true;scene.add(mesh);const body=new CANNON.Body({mass,shape:new CANNON.Sphere(r),position:new CANNON.Vec3(x,y,z),linearDamping:.12,angularDamping:.15});world.addBody(body);const item={name,mesh,body,initial:new CANNON.Vec3(x,y,z),initialQ:body.quaternion.clone()};objects.push(item);return item}
+dynamicBox('Wooden crate',2.2,1.1,2.7,.9,.9,.9,materials.wood,3);
+dynamicBox('Small carton',4.1,.55,1.2,.8,.55,.7,materials.yellow,1.2);
+dynamicSphere('Football',-3.6,.45,2.3,.45,materials.red,.8);
+dynamicSphere('Medicine ball',5.8,.55,-1.2,.55,materials.green,1.5);
+// Simple articulated visual human. Physics capsule is approximated by a sphere + vertical cylinder collision pair.
+const human=new THREE.Group();scene.add(human);
+const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.34,.65,5,10),materials.shirt);torso.position.y=1.35;torso.castShadow=true;human.add(torso);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.25,24,18),materials.skin);head.position.y=2.08;head.castShadow=true;human.add(head);
+const hair=new THREE.Mesh(new THREE.SphereGeometry(.255,20,12,0,Math.PI*2,0,Math.PI*.55),materials.dark);hair.position.y=2.15;human.add(hair);
+function limb(x,y,z,sx,sy,sz,material){const m=new THREE.Mesh(new THREE.CapsuleGeometry(sx,sy,4,8),material);m.position.set(x,y,z);m.castShadow=true;human.add(m);return m}
+const armL=limb(-.43,1.38,0,.105,.48,.105,materials.skin),armR=limb(.43,1.38,0,.105,.48,.105,materials.skin);
+const legL=limb(-.16,.48,0,.14,.48,.14,materials.pants),legR=limb(.16,.48,0,.14,.48,.14,materials.pants);
+const playerBody=new CANNON.Body({mass:75,shape:new CANNON.Sphere(.42),position:new CANNON.Vec3(0,.48,4),fixedRotation:true,linearDamping:.88,allowSleep:false});playerBody.updateMassProperties();world.addBody(playerBody);
+const keys={};let yaw=0,pitch=0,locked=false,held=null,viewMode='third',walkClock=0;
+addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();if(e.code==='KeyE')toggleGrab();});
+addEventListener('keyup',e=>keys[e.code]=false);
+renderer.domElement.addEventListener('click',()=>{if(!locked)renderer.domElement.requestPointerLock?.()});
+document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===renderer.domElement;});
+document.addEventListener('mousemove',e=>{if(locked){yaw-=e.movementX*.0025;pitch=Math.max(-.45,Math.min(.55,pitch-e.movementY*.002));}});
+function say(t){toastEl.textContent=t;toastEl.style.opacity=1;clearTimeout(say.timer);say.timer=setTimeout(()=>toastEl.style.opacity=0,1700)}
+function nearestObject(){let best=null,dist=2.5;for(const o of objects){const d=o.body.position.distanceTo(playerBody.position);if(d<dist){best=o;dist=d}}return best}
+function toggleGrab(){if(held){held.body.type=CANNON.Body.DYNAMIC;held.body.mass=held.mass||2;held.body.updateMassProperties();held.body.velocity.set(Math.sin(yaw)*1.8,1.2,-Math.cos(yaw)*1.8);held.body.wakeUp();say('Dropped '+held.name);held=null;return}const o=nearestObject();if(!o){say('Move closer to a movable object first.');return}held=o;o.body.type=CANNON.Body.KINEMATIC;o.body.velocity.set(0,0,0);say('Picked up '+o.name)}
+function updateHeld(){if(!held)return;const forward=new THREE.Vector3(Math.sin(yaw),0,-Math.cos(yaw));const p=playerBody.position;held.body.position.set(p.x+forward.x*.95,p.y+1.25,p.z+forward.z*.95);held.body.quaternion.set(0,0,0,1);held.body.velocity.set(0,0,0)}
+document.getElementById('grab').onclick=toggleGrab;
+document.getElementById('reset').onclick=()=>{if(held){held.body.type=CANNON.Body.DYNAMIC;held=null}for(const o of objects){o.body.type=CANNON.Body.DYNAMIC;o.body.position.copy(o.initial);o.body.quaternion.copy(o.initialQ);o.body.velocity.set(0,0,0);o.body.angularVelocity.set(0,0,0);o.body.wakeUp()}say('Movable objects reset')};
+document.getElementById('view').onclick=e=>{viewMode=viewMode==='third'?'top':'third';e.currentTarget.textContent=viewMode==='third'?'Third-person view':'Overview view';e.currentTarget.classList.toggle('active',viewMode==='third')};
+document.getElementById('helpToggle').onclick=()=>{const h=document.getElementById('help');h.hidden=!h.hidden};
+function syncBody(item){item.mesh.position.copy(item.body.position);item.mesh.quaternion.copy(item.body.quaternion)}
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.033);const forward=new THREE.Vector3(Math.sin(yaw),0,-Math.cos(yaw));const right=new THREE.Vector3(Math.cos(yaw),0,Math.sin(yaw));const move=new THREE.Vector3();if(keys.KeyW)move.add(forward);if(keys.KeyS)move.sub(forward);if(keys.KeyD)move.add(right);if(keys.KeyA)move.sub(right);if(move.lengthSq())move.normalize();
+const grounded=playerBody.position.y<.56;if(move.lengthSq()){playerBody.velocity.x=move.x*4.3;playerBody.velocity.z=move.z*4.3;walkClock+=dt*10}else{playerBody.velocity.x*=.82;playerBody.velocity.z*=.82}
+if(keys.Space&&grounded&&!keys._jump){playerBody.velocity.y=5.4;keys._jump=true}if(!keys.Space)keys._jump=false;
+updateHeld();world.step(1/60,dt,3);
+human.position.set(playerBody.position.x,Math.max(0,playerBody.position.y-.42),playerBody.position.z);human.rotation.y=yaw;const swing=move.lengthSq()?Math.sin(walkClock)*.42:0;armL.rotation.z=swing;armR.rotation.z=-swing;legL.rotation.x=-swing;legR.rotation.x=swing;
+for(const o of objects)syncBody(o);if(held){document.getElementById('held').textContent='Hands: '+held.name}else{document.getElementById('held').textContent='Hands: empty'}
+document.getElementById('position').textContent='Position: '+playerBody.position.x.toFixed(1)+', '+playerBody.position.z.toFixed(1);
+if(viewMode==='third'){const target=new THREE.Vector3(playerBody.position.x,playerBody.position.y+1.1,playerBody.position.z);const offset=new THREE.Vector3(Math.sin(yaw)*5,2.6,Math.cos(yaw)*5);camera.position.lerp(target.clone().add(offset),.12);camera.lookAt(target)}else{camera.position.lerp(new THREE.Vector3(0,17,12),.06);camera.lookAt(0,0,0)}
+controls.enabled=!locked&&viewMode==='top';if(controls.enabled)controls.update();renderer.render(scene,camera)}
+const clock=new THREE.Clock();status.textContent='● World ready · physics running';
+say('Explore the house. Walk into objects or press E to pick them up.');
+animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script>
+</body></html>
