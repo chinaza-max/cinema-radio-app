@@ -16,14 +16,16 @@ export async function createApp(): Promise<NestExpressApplication> {
   // The 3D character files rarely change and are the heaviest download, so browsers may keep them for a week.
   app.useStaticAssets(join(PUBLIC_DIR, 'models'), { index: false, maxAge: '7d', etag: true, prefix: '/models/' });
 
-  // Serve the Ara3D experiment's directory URL as well as its explicit index.html URL.
-  // Keep this before the general public handler, whose index:false protects the app's root route.
-  app.useStaticAssets(join(PUBLIC_DIR, 'experiments', 'ara3d-character-lab'), {
-    index: 'index.html',
-    maxAge: '1h',
-    etag: true,
-    prefix: '/experiments/ara3d-character-lab/',
-  });
+  // Serve experiment directory URLs explicitly. The general public handler below uses index:false
+  // so it cannot automatically resolve index.html for these directories.
+  for (const experiment of ['ara3d-character-lab', 'physics-house']) {
+    app.useStaticAssets(join(PUBLIC_DIR, 'experiments', experiment), {
+      index: 'index.html',
+      maxAge: '1h',
+      etag: true,
+      prefix: `/experiments/${experiment}/`,
+    });
+  }
 
   // Static files (css, js). index:false so "/" is rendered by WebController, not served from disk.
   app.useStaticAssets(PUBLIC_DIR, { index: false, maxAge: '1h', etag: true });
