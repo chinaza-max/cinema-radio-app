@@ -17,6 +17,24 @@ button{font:inherit;color:var(--text);background:#1a2c40;border:1px solid #38516
 .toast{position:fixed;z-index:3;bottom:22px;left:50%;transform:translateX(-50%);background:#0d1826ed;border:1px solid var(--line);padding:10px 15px;border-radius:10px;color:#eaf4ff;font-size:12px;opacity:0;transition:opacity .2s;pointer-events:none}
 @media(max-width:600px){.hud{top:8px;left:8px;padding:11px}.help{max-width:300px}}
 </style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "/vendor/three/build/three.module.js",
+    "three/addons/": "/vendor/three/examples/jsm/"
+  }
+}
+</script>
+<script>
+window.addEventListener('error', function (event) {
+  const status = document.getElementById('status');
+  if (status) status.textContent = '3D startup error: ' + (event.message || 'Unable to load a JavaScript module');
+});
+window.addEventListener('unhandledrejection', function (event) {
+  const status = document.getElementById('status');
+  if (status) status.textContent = '3D startup error: ' + (event.reason?.message || String(event.reason));
+});
+</script>
 </head>
 <body>
 <div id="app"></div><div class="crosshair"></div>
